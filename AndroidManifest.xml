@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="uz.okkin.klaviatura"
     android:versionCode="14"
-    android:versionName="2.7-sinov">
+    android:versionName="2.7">
 
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="34" />
 
