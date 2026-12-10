@@ -127,6 +127,7 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
         sahifa = 0;
         kv.setSahifa(tillar.get(tilIndeks));
         ab.yangiVersiya(Yangilash.yangiBor(this));
+        ab.tarjima(tarjimaYorliq());
         return ildiz;
     }
 
@@ -633,6 +634,16 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
             case Asboblar.OVOZ:
                 ovozBoshla();
                 break;
+            case Asboblar.TARJIMA: { // 🌐 o'chiq -> UZ⇄RU -> →RU -> →EN -> →UZ -> o'chiq
+                String joriy = tarjimaRejimi();
+                int i = 0;
+                for (int j = 0; j < TARJIMA_REJIMLARI.length; j++) if (TARJIMA_REJIMLARI[j].equals(joriy)) i = j;
+                i = (i + 1) % TARJIMA_REJIMLARI.length;
+                Sozlamalar.s(this, TARJIMA_KALIT, TARJIMA_REJIMLARI[i]);
+                if (ab != null) ab.tarjima(tarjimaYorliq());
+                xabar(TARJIMA_IZOH[i], 2500);
+                break;
+            }
             case Asboblar.YANGI: {
                 // yangi versiyani yuklab o'rnatish (o'rnatish oynasini faqat ilova oynasi ocha oladi)
                 xabar("⬇ Yangi versiya yuklanmoqda...", 2500);
@@ -688,6 +699,27 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
         }
     }
 
+    // 🌐 Ovozli tarjima (sinov rejimi): mikrofonga istalgan tilda gapiring - tanlangan tilda matn yoziladi
+    private static final String TARJIMA_KALIT = "tarjima";
+    private static final String[] TARJIMA_REJIMLARI = {"", "avto", "ru", "en", "uz"};
+    private static final String[] TARJIMA_YORLIQ = {null, "UZ⇄RU", "→RU", "→EN", "→UZ"};
+    private static final String[] TARJIMA_IZOH = {
+            "🎤 Tarjima ōçirildi - oddiy ovozli yozish",
+            "🌐 Tarjima: özbekça → ruscha, ruscha/inglizça → özbekça",
+            "🌐 Tarjima: istalgan tilda gapiring → ruscha",
+            "🌐 Tarjima: istalgan tilda gapiring → inglizça",
+            "🌐 Tarjima: istalgan tilda gapiring → özbekça"};
+
+    private String tarjimaRejimi() {
+        return Sozlamalar.sp(this).getString(TARJIMA_KALIT, "");
+    }
+
+    private String tarjimaYorliq() {
+        String r = tarjimaRejimi();
+        for (int j = 0; j < TARJIMA_REJIMLARI.length; j++) if (TARJIMA_REJIMLARI[j].equals(r)) return TARJIMA_YORLIQ[j];
+        return null;
+    }
+
     private void ovozBoshla() {
         if (yozuvchi.ishlayaptimi()) { yozuvchi.toxtat(); return; }
         if (ovoz.ishlayaptimi()) { ovoz.yetarli(); return; }
@@ -704,7 +736,12 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
             @Override public void run() { telefonOvozi(); }
         };
         String t = til() == Tartib.EN ? "en" : til() == Tartib.RU ? "ru" : "uz";
-        if (!yozuvchi.boshla(t, zaxira)) telefonOvozi();
+        String tr = tarjimaRejimi();
+        if (!tr.isEmpty()) { // tarjimani faqat server qiladi - telefon xizmatiga o'tilmaydi
+            if (!yozuvchi.boshla(t, null, tr)) xabar("🎤 Mikrofonni oçib bōlmadi", 2500);
+            return;
+        }
+        if (!yozuvchi.boshla(t, zaxira, null)) telefonOvozi();
     }
 
     private void telefonOvozi() {
@@ -716,6 +753,12 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
     }
 
     private String ovozMatni(String s) {
+        String tr = tarjimaRejimi();
+        if (!tr.isEmpty()) { // tarjima natijasi: faqat özbekça bölsa yangi alifboga
+            boolean kirill = false;
+            for (int i = 0; i < s.length() && !kirill; i++) kirill = Character.UnicodeBlock.of(s.charAt(i)) == Character.UnicodeBlock.CYRILLIC;
+            return tr.equals("uz") || (tr.equals("avto") && !kirill && !s.startsWith("🎤") && !s.startsWith("⏳")) ? Ogir.yangiga(s) : s;
+        }
         return til() == Tartib.UZ ? Ogir.yangiga(s) : s;
     }
 

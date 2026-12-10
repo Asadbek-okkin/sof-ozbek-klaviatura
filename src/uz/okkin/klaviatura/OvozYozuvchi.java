@@ -33,6 +33,7 @@ final class OvozYozuvchi {
     private boolean ishlayapti, gapirdi;
     private long boshlandi, oxirgiOvoz;
     private String til = "uz";
+    private String tarjima; // null - oddiy yozish; avto/uz/ru/en - serverda tarjima
     private Runnable zaxira;
 
     OvozYozuvchi(Context c, Ovoz.Tinglovchi t) {
@@ -43,8 +44,9 @@ final class OvozYozuvchi {
     boolean ishlayaptimi() { return ishlayapti; }
 
     /** @return false bo'lsa mikrofonni ochib bo'lmadi */
-    boolean boshla(String til, Runnable zaxira) {
+    boolean boshla(String til, Runnable zaxira, String tarjima) {
         this.til = til;
+        this.tarjima = tarjima;
         this.zaxira = zaxira;
         bekor();
         try {
@@ -78,7 +80,7 @@ final class OvozYozuvchi {
             try { amp = mr.getMaxAmplitude(); } catch (Exception ignored) { }
             if (amp > OVOZ_CHEGARA) { gapirdi = true; oxirgiOvoz = hozir; }
             long s = (hozir - boshlandi) / 1000;
-            t.ovozHolat("🎤 " + (gapirdi ? "Eşitilmoqda" : "Gapiring") + "...  " + s / 60 + ":" + (s % 60 < 10 ? "0" : "") + s % 60);
+            t.ovozHolat((tarjima != null ? "🌐 " : "🎤 ") + (gapirdi ? "Eşitilmoqda" : "Gapiring") + "...  " + s / 60 + ":" + (s % 60 < 10 ? "0" : "") + s % 60);
             if ((gapirdi && hozir - oxirgiOvoz > JIMLIK_MS) || hozir - boshlandi > MAKS_MS) { toxtat(); return; }
             if (!gapirdi && hozir - boshlandi > BOSHLASH_KUT_MS) { bekor(); t.ovozXato("Hech narsa eşitilmadi"); return; }
             h.postDelayed(this, 120);
@@ -94,7 +96,7 @@ final class OvozYozuvchi {
         try { mr.release(); } catch (Exception ignored) { }
         mr = null;
         if (!gapirdi) { t.ovozXato("Hech narsa eşitilmadi"); return; }
-        t.ovozHolat("⏳ Yozilmoqda...");
+        t.ovozHolat(tarjima != null ? "⏳ Tarjima qilinmoqda..." : "⏳ Yozilmoqda...");
         final File f = fayl;
         new Thread(new Runnable() {
             @Override public void run() {
@@ -139,6 +141,7 @@ final class OvozYozuvchi {
         u.setRequestProperty("Content-Type", "audio/aac");
         u.setRequestProperty("X-Q", Sinxron.qurilma(c));
         u.setRequestProperty("X-Til", til);
+        if (tarjima != null) u.setRequestProperty("X-Tarjima", tarjima);
         u.setRequestProperty("X-V", Sinxron.versiya(c));
         u.setFixedLengthStreamingMode(d.length);
         OutputStream o = u.getOutputStream();

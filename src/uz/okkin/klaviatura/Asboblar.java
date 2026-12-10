@@ -27,9 +27,17 @@ final class Asboblar extends View {
         void ovozToxtat();
     }
 
-    static final int BUFER = 0, TAHRIR = 1, OGIR = 2, MAVZU = 3, SOZLAMA = 4, OVOZ = 5, YANGI = 6;
-    private static final int[] ODDIY = {BUFER, OGIR, MAVZU, SOZLAMA}; // tahrir paneli olib tashlandi (foydalanuvchi talabi)
-    private static final int[] YANGI_BILAN = {YANGI, BUFER, OGIR, MAVZU, SOZLAMA};
+    static final int BUFER = 0, TAHRIR = 1, OGIR = 2, MAVZU = 3, SOZLAMA = 4, OVOZ = 5, YANGI = 6, TARJIMA = 7;
+    private static final int[] ODDIY = {BUFER, OGIR, TARJIMA, MAVZU, SOZLAMA}; // tahrir paneli olib tashlandi (foydalanuvchi talabi)
+    private static final int[] YANGI_BILAN = {YANGI, BUFER, OGIR, TARJIMA, MAVZU, SOZLAMA};
+
+    /** 🌐 Ovozli tarjima rejimi yorlig'i: null - o'chiq, aks holda "UZ⇄RU", "→RU", "→EN", "→UZ". */
+    private String tarjima;
+
+    void tarjima(String yorliq) {
+        tarjima = yorliq;
+        invalidate();
+    }
     private int[] TARTIB = ODDIY;
 
     /** Yangi versiya bo'lsa - chapda yashil "yangilash" tugmasi paydo bo'ladi. */
@@ -236,6 +244,22 @@ final class Asboblar extends View {
                 c.drawLine(cx, cy + s * 0.24f, cx + s * 0.2f, cy + s * 0.04f, p);
                 c.drawLine(cx - s * 0.26f, cy + s * 0.38f, cx + s * 0.26f, cy + s * 0.38f, p);
                 p.setStrokeWidth(1.8f * d);
+                break;
+            }
+            case TARJIMA: { // 🌐 globus; yoqilgan bo'lsa ostida rejim yorlig'i (ko'k)
+                boolean yoniq = tarjima != null;
+                if (yoniq) stroke(0xFF1A73E8);
+                float rr = s * (yoniq ? 0.3f : 0.42f), gy = yoniq ? cy - s * 0.16f : cy;
+                c.drawCircle(cx, gy, rr, p);
+                c.drawLine(cx - rr, gy, cx + rr, gy, p);
+                r.set(cx - rr * 0.45f, gy - rr, cx + rr * 0.45f, gy + rr);
+                c.drawOval(r, p);
+                if (yoniq) {
+                    tp.setColor(0xFF1A73E8);
+                    tp.setTextSize(s * 0.42f);
+                    tp.setTypeface(Typeface.DEFAULT_BOLD);
+                    c.drawText(tarjima, cx, cy + s * 0.55f, tp);
+                }
                 break;
             }
             case SOZLAMA: { // tishli g'ildirak
