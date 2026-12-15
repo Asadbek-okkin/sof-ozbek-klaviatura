@@ -41,6 +41,11 @@ public class Sozlash extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         Sinxron.xatoUshlagich(this);
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED
+                && !Yangilash.sp(this).getBoolean("bildSorandi", false)) {
+            Yangilash.sp(this).edit().putBoolean("bildSorandi", true).apply();
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 33);
+        }
         if (Build.VERSION.SDK_INT >= 21) {
             getWindow().setStatusBarColor(FON);
             getWindow().setNavigationBarColor(FON);
@@ -408,6 +413,7 @@ public class Sozlash extends Activity {
                     android.widget.Toast.makeText(Sozlash.this, "Sizda eng yangi versiya ōrnatilgan ✅", android.widget.Toast.LENGTH_LONG).show();
                 }
                 if (bor) {
+                    Yangilash.oldindanYukla(Sozlash.this);
                     yangiMatn.setText("🆕 Yangi versiya: " + Yangilash.yangiNom(Sozlash.this));
                     yangiKarta.setVisibility(View.VISIBLE);
                 } else {

@@ -181,6 +181,7 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
         Yangilash.tekshir(this, false, new Yangilash.Natija() {
             @Override public void tayyor(boolean bor) {
                 if (ab != null) ab.yangiVersiya(bor);   // klaviatura tepasida yashil "yangilash" tugmasi
+                if (bor) { Yangilash.oldindanYukla(Klaviatura.this); Yangilash.eslatma(Klaviatura.this); }
                 if (!bor || ab == null) return;
                 long oxirgi = Yangilash.sp(Klaviatura.this).getLong("aytildi", 0);
                 if (System.currentTimeMillis() - oxirgi < 24 * 60 * 60 * 1000L) return;

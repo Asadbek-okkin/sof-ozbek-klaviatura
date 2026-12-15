@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="uz.okkin.klaviatura"
-    android:versionCode="15"
-    android:versionName="2.7.1">
+    android:versionCode="16"
+    android:versionName="2.8">
 
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="34" />
 
@@ -13,6 +13,9 @@
     <!-- Internet faqat yangi versiyani tekshirish va yuklab olish uchun -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Yangi versiyani fonda yuklab qo'yish va kuniga bir marta eslatish -->
+    <uses-permission android:name="android.permission.DOWNLOAD_WITHOUT_NOTIFICATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <queries>
         <intent>

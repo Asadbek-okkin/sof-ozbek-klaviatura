@@ -2,11 +2,17 @@ package uz.okkin.klaviatura;
 
 import android.app.Activity;
 import android.app.DownloadManager;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.database.Cursor;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
@@ -120,13 +126,97 @@ final class Yangilash {
         }
     }
 
+    private static boolean ishonchli(String url) {
+        return url.startsWith("https://github.com/Asadbek-okkin/sof-ozbek-klaviatura/releases/download/");
+    }
+
+    /** Yangi versiyani fonda (bildirishnomasiz) yuklab qo'yadi - keyin faqat "O'rnatish" bosiladi. */
+    static void oldindanYukla(Context c) {
+        try {
+            Context ac = c.getApplicationContext();
+            if (!yangiBor(ac)) return;
+            String url = sp(ac).getString("url", "");
+            if (!ishonchli(url)) return;
+            int kod = sp(ac).getInt("kod", 0);
+            DownloadManager dm = (DownloadManager) ac.getSystemService(Context.DOWNLOAD_SERVICE);
+            if (sp(ac).getInt("yukKod", 0) == kod) {
+                int h = yuklashHolati(dm, sp(ac).getLong("yukId", -1));
+                if (h == DownloadManager.STATUS_SUCCESSFUL || h == DownloadManager.STATUS_RUNNING
+                        || h == DownloadManager.STATUS_PENDING || h == DownloadManager.STATUS_PAUSED) return;
+            }
+            DownloadManager.Request r = new DownloadManager.Request(Uri.parse(url));
+            r.setTitle("Sof Özbek klaviatura " + yangiNom(ac));
+            r.setMimeType("application/vnd.android.package-archive");
+            r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_HIDDEN);
+            r.setDestinationInExternalFilesDir(ac, Environment.DIRECTORY_DOWNLOADS, "SofOzbekKlaviatura-" + kod + ".apk");
+            long id = dm.enqueue(r);
+            sp(ac).edit().putInt("yukKod", kod).putLong("yukId", id).apply();
+        } catch (Exception ignored) { }
+    }
+
+    private static int yuklashHolati(DownloadManager dm, long id) {
+        if (id < 0) return DownloadManager.STATUS_FAILED;
+        try (Cursor cu = dm.query(new DownloadManager.Query().setFilterById(id))) {
+            if (cu != null && cu.moveToFirst())
+                return cu.getInt(cu.getColumnIndex(DownloadManager.COLUMN_STATUS));
+        } catch (Exception ignored) { }
+        return DownloadManager.STATUS_FAILED;
+    }
+
+    /** Fonda yuklab qo'yilgan yangi APK bo'lsa - uning manzili, aks holda null. */
+    static Uri tayyorUri(Context c) {
+        try {
+            if (sp(c).getInt("yukKod", 0) != sp(c).getInt("kod", 0)) return null;
+            long id = sp(c).getLong("yukId", -1);
+            DownloadManager dm = (DownloadManager) c.getSystemService(Context.DOWNLOAD_SERVICE);
+            if (yuklashHolati(dm, id) != DownloadManager.STATUS_SUCCESSFUL) return null;
+            return dm.getUriForDownloadedFile(id);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static void oAch(Context c, Uri apk) {
+        Intent o = new Intent(Intent.ACTION_VIEW);
+        o.setDataAndType(apk, "application/vnd.android.package-archive");
+        o.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+        c.startActivity(o);
+    }
+
+    /** Yangilanmagan bo'lsa - kuniga bir marta bildirishnoma (ruxsat berilmagan bo'lsa jim). */
+    static void eslatma(Context c) {
+        try {
+            Context ac = c.getApplicationContext();
+            if (!yangiBor(ac)) return;
+            if (Build.VERSION.SDK_INT >= 33
+                    && ac.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) return;
+            long oxirgi = sp(ac).getLong("eslatildi", 0);
+            if (System.currentTimeMillis() - oxirgi < 24 * 60 * 60 * 1000L) return;
+            sp(ac).edit().putLong("eslatildi", System.currentTimeMillis()).apply();
+            NotificationManager nm = (NotificationManager) ac.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (Build.VERSION.SDK_INT >= 26)
+                nm.createNotificationChannel(new NotificationChannel("yangilash", "Yangi versiya", NotificationManager.IMPORTANCE_LOW));
+            Intent i = new Intent(ac, Sozlash.class);
+            i.putExtra("yangila", true);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            PendingIntent pi = PendingIntent.getActivity(ac, 15, i,
+                    PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
+            Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(ac, "yangilash") : new Notification.Builder(ac);
+            b.setSmallIcon(android.R.drawable.stat_sys_download_done)
+                    .setContentTitle("Sof Özbek klaviatura: yangi versiya " + yangiNom(ac))
+                    .setContentText("Bosing - yangilaş (bir marta bosiş yetarli)")
+                    .setContentIntent(pi).setAutoCancel(true);
+            nm.notify(15, b.build());
+        } catch (Exception ignored) { }
+    }
+
     /** Yuklab oladi va o'rnatish oynasini ochadi. */
     static void ornat(final Activity a) {
         String url = sp(a).getString("url", "");
         if (url.isEmpty()) return;
         // himoya: yangilanish faqat rasmiy GitHub relizidan olinadi (server buzilsa ham boshqa joyga yo'naltirib bo'lmaydi);
         // Android o'zi ham APK imzosi eski ilovaniki bilan bir xilligini tekshiradi
-        if (!url.startsWith("https://github.com/Asadbek-okkin/sof-ozbek-klaviatura/releases/download/")) {
+        if (!ishonchli(url)) {
             Toast.makeText(a, "Yangilanish manzili ishonçsiz — bekor qilindi", Toast.LENGTH_LONG).show();
             return;
         }
@@ -137,6 +227,8 @@ final class Yangilash {
                     Uri.parse("package:" + a.getPackageName())));
             return;
         }
+        Uri tayyor = tayyorUri(a);
+        if (tayyor != null) { oAch(a, tayyor); return; } // fonda allaqachon yuklangan
         try {
             final DownloadManager dm = (DownloadManager) a.getSystemService(Context.DOWNLOAD_SERVICE);
             DownloadManager.Request r = new DownloadManager.Request(Uri.parse(url));
