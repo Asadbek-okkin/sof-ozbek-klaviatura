@@ -391,6 +391,8 @@ final class KlaviaturaView extends View {
                 float x = e.getX(i), y = e.getY(i);
                 // tez yozish: oldingi barmoq tugmasini darhol yozamiz
                 for (int j = faol.size() - 1; j >= 0; j--) {
+                    // yakunla() ichida klaviatura holati almashsa faolTozala() ro'yxatni bo'shatishi mumkin
+                    if (j >= faol.size()) continue;
                     Bosish b = faol.valueAt(j);
                     if (!b.uzun && b.k.kod != Tartib.OCHIR && b.k.tur != Tartib.T_BOSHLIQ) {
                         faol.removeAt(j);
