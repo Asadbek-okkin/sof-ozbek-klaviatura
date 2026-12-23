@@ -908,23 +908,66 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
             return;
         }
         h.removeCallbacks(xabarYop);
+        final android.content.SharedPreferences sp = Sinxron.sp(this);
+        if (sp.getBoolean("bot_ulangan", false)) { botYozishniBoshla(); return; }
+        // birinchi marta: yozishdan OLDIN ulanganini tekshiramiz - ulanmagan bo'lsa gapirish behuda ketmasin
+        if (ab != null) ab.xabar("💬 Tekşirilmoqda...", false);
+        final String q = Sinxron.qurilma(this);
+        new Thread(new Runnable() {
+            @Override public void run() {
+                boolean ulangan = false;
+                String havola = "";
+                boolean xato = false;
+                try {
+                    java.net.HttpURLConnection u = (java.net.HttpURLConnection) new java.net.URL(Sinxron.MANZIL + "/bot-holat?q=" + q).openConnection();
+                    u.setConnectTimeout(8000);
+                    u.setReadTimeout(10000);
+                    java.io.InputStream in = u.getInputStream();
+                    java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                    byte[] buf = new byte[2048];
+                    int n;
+                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                    u.disconnect();
+                    org.json.JSONObject j = new org.json.JSONObject(out.toString("UTF-8"));
+                    ulangan = j.optBoolean("ulangan", false);
+                    havola = j.optString("havola", "");
+                } catch (Exception e) {
+                    xato = true;
+                }
+                final boolean ul = ulangan, xt = xato;
+                final String hv = havola;
+                h.post(new Runnable() {
+                    @Override public void run() {
+                        if (xt) { botYozishniBoshla(); return; } // tekshirib bo'lmadi - baribir yozamiz, server aytadi
+                        if (ul) { sp.edit().putBoolean("bot_ulangan", true).apply(); botYozishniBoshla(); return; }
+                        botniUlash(hv);
+                    }
+                });
+            }
+        }, "bot-holat").start();
+    }
+
+    private void botYozishniBoshla() {
         String tr = tarjimaRejimi();
         if (!botYozuvchi.boshla("uz", null, tr.isEmpty() ? null : tr)) xabar("💬 Mikrofonni oçib bölmadi", 2500);
+    }
+
+    /** Bir marta: Telegram'da botni ochib START - keyin hech qachon so'ralmaydi. */
+    private void botniUlash(String havola) {
+        Sinxron.sp(this).edit().putBoolean("bot_ulangan", false).apply();
+        xabar("💬 Bir marta ulang: Telegram'da START ni bosing, keyin 💬 ni qayta bosing", 4000);
+        if (havola != null && !havola.isEmpty()) {
+            Intent i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(havola));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try { startActivity(i); } catch (Exception ignored) { }
+        }
     }
 
     private void botNatija(String json) {
         try {
             org.json.JSONObject o = new org.json.JSONObject(json);
-            if (o.optBoolean("ulanmagan")) {
-                String havola = o.optString("havola", "");
-                xabar("💬 Avval tarjima botini ulang — Telegram oçilmoqda", 3500);
-                if (!havola.isEmpty()) {
-                    Intent i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(havola));
-                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    try { startActivity(i); } catch (Exception ignored) { }
-                }
-                return;
-            }
+            if (o.optBoolean("ulanmagan")) { botniUlash(o.optString("havola", "")); return; }
+            Sinxron.sp(this).edit().putBoolean("bot_ulangan", true).apply();
             String m = o.optString("matn", "");
             if (m.isEmpty()) { xabar("💬 Hech narsa eşitilmadi", 2500); return; }
             InputConnection ic = getCurrentInputConnection();
