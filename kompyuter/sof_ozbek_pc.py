@@ -30,7 +30,7 @@ import win32clipboard
 import win32con
 from PIL import Image, ImageDraw, ImageFont
 
-VERSIYA = "1.2.0"
+VERSIYA = "1.2.1"
 ILOVA = "Sof Özbek PC"
 SERVER = "https://inok.uz/claude-pc/klaviatura"
 RELIZ = "https://api.github.com/repos/Asadbek-okkin/sof-ozbek-klaviatura/releases/tags/pc"
@@ -338,7 +338,7 @@ def harflar_yoq(yoq):
     harf_ilgaklar.clear()
     for k in "ogsc":
         try:
-            keyboard.remove_hotkey(f"ctrl+alt+{k}")
+            keyboard.remove_hotkey(("ctrl", "alt", _SKAN[k]))
         except Exception:
             pass
     if not yoq:
@@ -360,7 +360,7 @@ def harflar_yoq(yoq):
 
     harf_ilgaklar.append(keyboard.hook(bosildi))
     for k in "ogsc":
-        keyboard.add_hotkey(f"ctrl+alt+{k}", lambda k=k: (tugmalarni_qoyib_yubor(), keyboard.write(HARF[k])), suppress=True)
+        keyboard.add_hotkey(("ctrl", "alt", _SKAN[k]), lambda k=k: (tugmalarni_qoyib_yubor(), keyboard.write(HARF[k])), suppress=True)
 
 
 # ------------------------------------------------------------------ avtoishga tushish va yangilanish
@@ -441,6 +441,48 @@ def yangilanish_tsikl():
 ulangan_tugmalar = []
 
 
+# Tugmalar SKAN-KOD bo'yicha: Windows'da rus/boshqa klaviatura yoqilgan bo'lsa ham
+# bir xil fizik tugma ishlaydi va nomi doim lotincha (US) ko'rinadi.
+_US = {}
+for _kod, _qator in ((2, "1234567890-="), (16, "qwertyuiop[]"), (30, "asdfghjkl;'"), (44, "zxcvbnm,./")):
+    for _i, _h in enumerate(_qator):
+        _US[_kod + _i] = _h
+_US.update({41: "`", 43: chr(92), 57: "space", 28: "enter", 15: "tab", 14: "backspace", 1: "esc"})
+for _i in range(10):
+    _US[59 + _i] = f"f{_i + 1}"
+_US.update({87: "f11", 88: "f12"})
+_SKAN = {v: k for k, v in _US.items()}
+MODLAR = ("ctrl", "shift", "alt", "windows")
+_MOD_SKAN = {29: "ctrl", 42: "shift", 54: "shift", 56: "alt", 91: "windows", 92: "windows"}
+
+
+def mod_nomi(e):
+    if e.scan_code in _MOD_SKAN:
+        return _MOD_SKAN[e.scan_code]
+    n = (e.name or "").lower()
+    for m in MODLAR:
+        if m in n:
+            return m
+    if "win" in n or "cmd" in n:
+        return "windows"
+    return None
+
+
+def tugma_royxati(t):
+    """'ctrl+shift+f' -> ('ctrl','shift',33) (harflar skan-kod bilan, joriy tilga bog'liq emas)."""
+    r = []
+    for x in t.split("+"):
+        if x in MODLAR:
+            r.append(x)
+        elif x in _SKAN:
+            r.append(_SKAN[x])
+        elif x.isascii() and x:
+            r.append(x)
+        else:
+            raise ValueError("lotin bo'lmagan tugma: " + x)
+    return tuple(r)
+
+
 def chiroyli(t):
     return "+".join(x.capitalize() if len(x) > 1 else x.upper() for x in t.split("+"))
 
@@ -453,14 +495,36 @@ def tugmalarni_ulash():
             pass
     ulangan_tugmalar.clear()
     try:
-        ulangan_tugmalar.append(keyboard.add_hotkey(SOZ["tugma"], menyu_korsat, suppress=True))
+        ulangan_tugmalar.append(keyboard.add_hotkey(tugma_royxati(SOZ["tugma"]), menyu_korsat, suppress=True))
         ulangan_tugmalar.append(keyboard.add_hotkey(
-            SOZ["tez"], lambda: threading.Thread(target=bajar, args=("xatosiz",), daemon=True).start(), suppress=True))
+            tugma_royxati(SOZ["tez"]), lambda: threading.Thread(target=bajar, args=("xatosiz",), daemon=True).start(), suppress=True))
     except Exception as e:
         xabar("⚠️ Tez tugmani ulab bölmadi: " + str(e)[:80] + " — boşlang'içiga qaytarildi", 4000, "#a50e0e")
         SOZ["tugma"], SOZ["tez"] = "ctrl+shift+space", "ctrl+shift+f"
         soz_yoz()
         tugmalarni_ulash()
+
+
+def tugma_yozib_ol():
+    """Birikmani skan-kod bo'yicha yozib oladi. Ctrl/Alt/Win shart (Shift+harf - oddiy katta harf).
+    Natija: 'ctrl+shift+f' (lotincha, US nomlar) yoki None."""
+    bosilgan, modlar, asosiy = set(), set(), None
+    while True:
+        e = keyboard.read_event(suppress=False)
+        if e.event_type == "down":
+            bosilgan.add(e.scan_code)
+            m = mod_nomi(e)
+            if m:
+                modlar.add(m)
+            elif asosiy is None:
+                asosiy = _US.get(e.scan_code) or (e.name or "").lower()
+        else:
+            bosilgan.discard(e.scan_code)
+            if not bosilgan and (asosiy or modlar):
+                break
+    if not asosiy or not asosiy.isascii() or not (modlar & {"ctrl", "alt", "windows"}):
+        return None
+    return "+".join([m for m in MODLAR if m in modlar] + [asosiy])
 
 
 def tugma_oynasi():
@@ -492,10 +556,10 @@ def tugma_oynasi():
                         except Exception:
                             pass
                     ulangan_tugmalar.clear()
-                    yangi = keyboard.read_hotkey(suppress=False)
+                    yangi = tugma_yozib_ol()
                     boshqasi = SOZ["tez" if k == "tugma" else "tugma"]
-                    if "+" not in yangi:
-                        ui(lambda: yorliq[k].config(text="Kamida 2 ta tugma kerak", fg="#a50e0e"))
+                    if yangi is None:
+                        ui(lambda: yorliq[k].config(text="Ctrl, Alt yoki Win + tugma", fg="#a50e0e"))
                     elif yangi == boshqasi:
                         ui(lambda: yorliq[k].config(text="Boşqa amalda band", fg="#a50e0e"))
                     elif yangi in ("ctrl+c", "ctrl+v", "ctrl+x", "ctrl+z", "ctrl+a", "ctrl+s", "alt+f4", "alt+tab"):
