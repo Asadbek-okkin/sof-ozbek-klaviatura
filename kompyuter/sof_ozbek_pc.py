@@ -30,7 +30,7 @@ import win32clipboard
 import win32con
 from PIL import Image, ImageDraw, ImageFont
 
-VERSIYA = "1.0.1"
+VERSIYA = "1.1.0"
 ILOVA = "Sof Özbek PC"
 SERVER = "https://inok.uz/claude-pc/klaviatura"
 RELIZ = "https://api.github.com/repos/Asadbek-okkin/sof-ozbek-klaviatura/releases/tags/pc"
@@ -426,6 +426,93 @@ def yangilanish_tsikl():
         time.sleep(6 * 3600)
 
 
+# ------------------------------------------------------------------ tez tugmalar (o'zgartirsa bo'ladi)
+ulangan_tugmalar = []
+
+
+def chiroyli(t):
+    return "+".join(x.capitalize() if len(x) > 1 else x.upper() for x in t.split("+"))
+
+
+def tugmalarni_ulash():
+    for h in ulangan_tugmalar:
+        try:
+            keyboard.remove_hotkey(h)
+        except Exception:
+            pass
+    ulangan_tugmalar.clear()
+    try:
+        ulangan_tugmalar.append(keyboard.add_hotkey(SOZ["tugma"], menyu_korsat, suppress=True))
+        ulangan_tugmalar.append(keyboard.add_hotkey(
+            SOZ["tez"], lambda: threading.Thread(target=bajar, args=("xatosiz",), daemon=True).start(), suppress=True))
+    except Exception as e:
+        xabar("⚠️ Tez tugmani ulab bölmadi: " + str(e)[:80] + " — boşlang'içiga qaytarildi", 4000, "#a50e0e")
+        SOZ["tugma"], SOZ["tez"] = "ctrl+shift+space", "ctrl+shift+f"
+        soz_yoz()
+        tugmalarni_ulash()
+
+
+def tugma_oynasi():
+    """Tez tugmalarni o'zgartirish oynasi: «O'zgartirish» bosilgach yangi tugmalar birikmasini bosasiz."""
+    def f():
+        w = tk.Toplevel(ROOT)
+        w.title(f"{ILOVA} — tez tugmalar")
+        w.attributes("-topmost", True)
+        w.resizable(False, False)
+        w.configure(bg="white", padx=18, pady=14)
+        tk.Label(w, text="Tez tugmalar", font=("Segoe UI", 14, "bold"), bg="white").grid(row=0, column=0, columnspan=3, sticky="w")
+        tk.Label(w, text="«Özgartiriş» ni bosing, keyin yangi birikmani bosing (masalan Ctrl+Alt+K).",
+                 font=("Segoe UI", 9), fg="#5f6368", bg="white").grid(row=1, column=0, columnspan=3, sticky="w", pady=(0, 10))
+        qatorlar = [("tugma", "Menyu (hamma amallar)"), ("tez", "Darhol xatolarni tuzatiş")]
+        yorliq = {}
+        for i, (k, nom) in enumerate(qatorlar):
+            tk.Label(w, text=nom, font=("Segoe UI", 11), bg="white").grid(row=2 + i, column=0, sticky="w", pady=4)
+            yorliq[k] = tk.Label(w, text=chiroyli(SOZ[k]), font=("Segoe UI", 11, "bold"), fg="#1a73e8", bg="white", width=18)
+            yorliq[k].grid(row=2 + i, column=1, padx=8)
+
+            def ozgar(k=k):
+                yorliq[k].config(text="… bosing", fg="#b06000")
+                w.update()
+
+                def kut():
+                    for h in ulangan_tugmalar:  # yozib olish paytida eski tugmalar ishlamasin
+                        try:
+                            keyboard.remove_hotkey(h)
+                        except Exception:
+                            pass
+                    ulangan_tugmalar.clear()
+                    yangi = keyboard.read_hotkey(suppress=False)
+                    boshqasi = SOZ["tez" if k == "tugma" else "tugma"]
+                    if "+" not in yangi:
+                        ui(lambda: yorliq[k].config(text="Kamida 2 ta tugma kerak", fg="#a50e0e"))
+                    elif yangi == boshqasi:
+                        ui(lambda: yorliq[k].config(text="Boşqa amalda band", fg="#a50e0e"))
+                    elif yangi in ("ctrl+c", "ctrl+v", "ctrl+x", "ctrl+z", "ctrl+a", "ctrl+s", "alt+f4", "alt+tab"):
+                        ui(lambda: yorliq[k].config(text="Bu tizim tugmasi", fg="#a50e0e"))
+                    else:
+                        SOZ[k] = yangi
+                        soz_yoz()
+                        ui(lambda: yorliq[k].config(text=chiroyli(yangi), fg="#137333"))
+                    tugmalarni_ulash()
+                threading.Thread(target=kut, daemon=True).start()
+
+            tk.Button(w, text="Özgartiriş", command=ozgar, font=("Segoe UI", 10)).grid(row=2 + i, column=2)
+
+        def boshlangich():
+            SOZ["tugma"], SOZ["tez"] = "ctrl+shift+space", "ctrl+shift+f"
+            soz_yoz()
+            tugmalarni_ulash()
+            for k in yorliq:
+                yorliq[k].config(text=chiroyli(SOZ[k]), fg="#1a73e8")
+
+        tk.Button(w, text="Boşlang'iç", command=boshlangich, font=("Segoe UI", 10)).grid(row=5, column=0, sticky="w", pady=(12, 0))
+        tk.Button(w, text="Yopiş", command=w.destroy, font=("Segoe UI", 10)).grid(row=5, column=2, sticky="e", pady=(12, 0))
+        w.update_idletasks()
+        w.geometry(f"+{(w.winfo_screenwidth() - w.winfo_width()) // 2}+{(w.winfo_screenheight() - w.winfo_height()) // 3}")
+        w.focus_force()
+    ui(f)
+
+
 # ------------------------------------------------------------------ tray (soat yonidagi belgi)
 def ikonka():
     img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
@@ -452,12 +539,13 @@ def tray():
         avto_ishga(SOZ["avto_ishga"])
 
     def yordam(icon, item):
-        xabar("Matnni belgilang va bosing:\n• Ctrl+Shift+Space — menyu (xatosiz, rasmiy, qisqa, tarjima, yangi alifbo)\n"
-              "• Ctrl+Shift+F — darhol xatolarni tuzatiş", 7000)
+        xabar(f"Matnni belgilang va bosing:\n• {chiroyli(SOZ['tugma'])} — menyu (xatosiz, rasmiy, qisqa, tarjima, yangi alifbo)\n"
+              f"• {chiroyli(SOZ['tez'])} — darhol xatolarni tuzatiş", 7000)
 
     menyu = pystray.Menu(
         pystray.MenuItem(f"{ILOVA} {VERSIYA}", None, enabled=False),
         pystray.MenuItem("Tez tugmalar (yordam)", yordam),
+        pystray.MenuItem("Tez tugmalarni özgartiriş...", lambda i, it: tugma_oynasi()),
         pystray.MenuItem("ö ş ç ğ tez yoziş (o' → ö)", harf_almash, checked=lambda i: SOZ["harflar"]),
         pystray.MenuItem("Windows bilan birga işga tuşsin", avto_almash, checked=lambda i: SOZ["avto_ishga"]),
         pystray.MenuItem("Telegram'ga ulaş", lambda i, it: webbrowser.open(f"https://t.me/{BOT}?start=u_{SOZ['q']}")),
@@ -484,11 +572,10 @@ def main():
     threading.Thread(target=ui_tsikl, daemon=True).start()
     while ROOT is None:
         time.sleep(0.05)
-    keyboard.add_hotkey(SOZ["tugma"], menyu_korsat, suppress=True)
-    keyboard.add_hotkey(SOZ["tez"], lambda: threading.Thread(target=bajar, args=("xatosiz",), daemon=True).start(), suppress=True)
+    tugmalarni_ulash()
     harflar_yoq(SOZ["harflar"])
     threading.Thread(target=yangilanish_tsikl, daemon=True).start()
-    xabar(f"✅ {ILOVA} işlayapti. Matnni belgilab Ctrl+Shift+Space ni bosing.", 3500)
+    xabar(f"✅ {ILOVA} işlayapti. Matnni belgilab {chiroyli(SOZ['tugma'])} ni bosing.", 3500)
     tray()
 
 
