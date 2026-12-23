@@ -8,3 +8,4 @@ kompyuter/.venv/
 kompyuter/build/
 kompyuter/dist/
 *.spec
+kompyuter/build.log
