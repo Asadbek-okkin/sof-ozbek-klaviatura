@@ -635,14 +635,12 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
             case Asboblar.OVOZ:
                 ovozBoshla();
                 break;
-            case Asboblar.TARJIMA: { // 🌐 o'chiq -> UZ⇄RU -> →RU -> →EN -> →UZ -> o'chiq
+            case Asboblar.TARJIMA: { // 🎤 bosib turildi - til tanlash satri
                 String joriy = tarjimaRejimi();
                 int i = 0;
                 for (int j = 0; j < TARJIMA_REJIMLARI.length; j++) if (TARJIMA_REJIMLARI[j].equals(joriy)) i = j;
-                i = (i + 1) % TARJIMA_REJIMLARI.length;
-                Sozlamalar.s(this, TARJIMA_KALIT, TARJIMA_REJIMLARI[i]);
-                if (ab != null) ab.tarjima(tarjimaYorliq());
-                xabar(TARJIMA_IZOH[i], 2500);
+                h.removeCallbacks(xabarYop);
+                if (ab != null) ab.tilTanlov(TARJIMA_TANLOV, i);
                 break;
             }
             case Asboblar.YANGI: {
@@ -710,6 +708,16 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
             "🌐 Tarjima: istalgan tilda gapiring → ruscha",
             "🌐 Tarjima: istalgan tilda gapiring → inglizça",
             "🌐 Tarjima: istalgan tilda gapiring → özbekça"};
+
+    private static final String[] TARJIMA_TANLOV = {"🎤 Özbekça", "UZ⇄RU", "→RU", "→EN", "→UZ"};
+
+    @Override
+    public void tilTanlandi(int i) {
+        if (i < 0 || i >= TARJIMA_REJIMLARI.length) return;
+        Sozlamalar.s(this, TARJIMA_KALIT, TARJIMA_REJIMLARI[i]);
+        if (ab != null) ab.tarjima(tarjimaYorliq());
+        xabar(TARJIMA_IZOH[i] + " — endi 🎤 ni bosing", 2500);
+    }
 
     private String tarjimaRejimi() {
         return Sozlamalar.sp(this).getString(TARJIMA_KALIT, "");

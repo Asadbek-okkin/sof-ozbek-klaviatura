@@ -25,11 +25,14 @@ final class Asboblar extends View {
         void asbob(int qaysi);
         void taklifTanlandi(String soz);
         void ovozToxtat();
+        void tilTanlandi(int i); // 🎤 bosib turilganda chiqqan tillardan biri
     }
 
     static final int BUFER = 0, TAHRIR = 1, OGIR = 2, MAVZU = 3, SOZLAMA = 4, OVOZ = 5, YANGI = 6, TARJIMA = 7;
-    private static final int[] ODDIY = {BUFER, OGIR, TARJIMA, MAVZU, SOZLAMA}; // tahrir paneli olib tashlandi (foydalanuvchi talabi)
-    private static final int[] YANGI_BILAN = {YANGI, BUFER, OGIR, TARJIMA, MAVZU, SOZLAMA};
+    // 🌐 tarjima alohida tugma emas - 🎤 bilan birlashtirildi (foydalanuvchi talabi):
+    // 🎤 bosilsa - gapirish, bosib turilsa - til tanlash satri chiqadi
+    private static final int[] ODDIY = {BUFER, OGIR, MAVZU, SOZLAMA};
+    private static final int[] YANGI_BILAN = {YANGI, BUFER, OGIR, MAVZU, SOZLAMA};
 
     /** 🌐 Ovozli tarjima rejimi yorlig'i: null - o'chiq, aks holda "UZ⇄RU", "→RU", "→EN", "→UZ". */
     private String tarjima;
@@ -46,7 +49,27 @@ final class Asboblar extends View {
         if (t != TARTIB) { TARTIB = t; invalidate(); }
     }
 
-    private static final int R_ASBOB = 0, R_TAKLIF = 1, R_XABAR = 2;
+    private static final int R_ASBOB = 0, R_TAKLIF = 1, R_XABAR = 2, R_TIL = 3;
+    private String[] tillar = new String[0];
+    private int tilJoriy = 0;
+    private boolean uzunBosildi;
+    private final Runnable mikUzun = new Runnable() {
+        @Override public void run() {
+            if (bosilgan != 99) return;
+            uzunBosildi = true;
+            bosilgan = -1;
+            performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+            t.asbob(TARJIMA);
+        }
+    };
+
+    /** 🎤 bosib turilganda: tillar satri (masalan "🎤 Özbekça", "UZ⇄RU", "→RU" ...). */
+    void tilTanlov(String[] yorliqlar, int joriy) {
+        tillar = yorliqlar;
+        tilJoriy = joriy;
+        rejim = R_TIL;
+        invalidate();
+    }
 
     private final Tinglovchi t;
     private final float d, sp;
@@ -124,10 +147,33 @@ final class Asboblar extends View {
             }
             return;
         }
-        // mikrofon - har doim o'ngda
+        if (rejim == R_TIL) { // til tanlash satri (butun en)
+            float katak = w / Math.max(1, tillar.length);
+            for (int i = 0; i < tillar.length; i++) {
+                r.set(i * katak + 3 * d, 5 * d, (i + 1) * katak - 3 * d, h - 5 * d);
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(i == tilJoriy ? 0xFF1A73E8 : (bosilgan == i ? KlaviaturaView.FUNK : KlaviaturaView.HARF));
+                c.drawRoundRect(r, 9 * d, 9 * d, p);
+                tp.setColor(i == tilJoriy ? 0xFFFFFFFF : KlaviaturaView.MATN);
+                tp.setTextSize(14 * sp);
+                tp.setTypeface(Typeface.DEFAULT_BOLD);
+                String s = TextUtils.ellipsize(tillar[i], tp, katak - 10 * d, TextUtils.TruncateAt.END).toString();
+                c.drawText(s, r.centerX(), r.centerY() - (tp.descent() + tp.ascent()) / 2, tp);
+            }
+            return;
+        }
+        // mikrofon - har doim o'ngda; tarjima yoqilgan bo'lsa ostida yo'nalish (ko'k)
         float mx = w - mikEn() / 2;
         if (bosilgan == 99) yumaloq(c, mx, h / 2, 19 * d);
-        mikrofon(c, mx, h / 2, 20 * d);
+        if (tarjima != null) {
+            mikrofon(c, mx, h / 2 - 6 * d, 15 * d);
+            tp.setColor(0xFF1A73E8);
+            tp.setTextSize(10 * sp);
+            tp.setTypeface(Typeface.DEFAULT_BOLD);
+            c.drawText(tarjima, mx, h - 5 * d, tp);
+        } else {
+            mikrofon(c, mx, h / 2, 20 * d);
+        }
 
         float ishEn = w - mikEn();
         if (rejim == R_TAKLIF) {
@@ -285,6 +331,7 @@ final class Asboblar extends View {
     private int katak(float x) {
         float w = getWidth();
         if (rejim == R_XABAR) return ovozXabar && x > w - mikEn() ? 98 : -1;
+        if (rejim == R_TIL) return (int) Math.min(tillar.length - 1, x / (w / Math.max(1, tillar.length)));
         if (x > w - mikEn()) return 99;
         float ishEn = w - mikEn();
         if (rejim == R_TAKLIF) return (int) Math.min(2, x / (ishEn / 3));
@@ -296,14 +343,19 @@ final class Asboblar extends View {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 bosilgan = katak(e.getX());
+                uzunBosildi = false;
+                if (bosilgan == 99) postDelayed(mikUzun, 450);
                 invalidate();
                 return true;
             case MotionEvent.ACTION_UP: {
+                removeCallbacks(mikUzun);
                 int k = katak(e.getX());
                 int b = bosilgan;
                 bosilgan = -1;
                 invalidate();
+                if (uzunBosildi) { uzunBosildi = false; return true; }
                 if (k != b) return true;
+                if (rejim == R_TIL) { if (k >= 0) t.tilTanlandi(k); return true; }
                 if (k == 98) { t.ovozToxtat(); return true; }
                 if (k == 99) { t.asbob(OVOZ); return true; }
                 if (rejim == R_TAKLIF) {
@@ -314,6 +366,7 @@ final class Asboblar extends View {
                 return true;
             }
             case MotionEvent.ACTION_CANCEL:
+                removeCallbacks(mikUzun);
                 bosilgan = -1;
                 invalidate();
                 return true;

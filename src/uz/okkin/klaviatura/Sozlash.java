@@ -225,7 +225,7 @@ public class Sozlash extends Activity {
         TextView yordam = matn(
                 "Maslahatlar\n"
                         + "• Tepadagi satr: 📋 bufer, o→ö eski matnni yangi alifboga ōgiriş, "
-                        + "🎨 mavzu, ⚙ sozlamalar, 🎤 ovozli yozish\n"
+                        + "🎨 mavzu, ⚙ sozlamalar, 🎤 ovozli yozish (bosib turing — tarjima tili: UZ⇄RU, →RU, →EN, →UZ)\n"
                         + "• Avtomatik tuzatişdan keyin ⌫ bossangiz — yozganingiz qaytadi\n"
                         + "• ☺ — smayliklar; bosib tursangiz vergul va tutuq ʼ\n"
                         + "• . bosib tursangiz: , ? ! ʼ ' \" : ;\n"
