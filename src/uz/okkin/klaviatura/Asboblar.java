@@ -34,8 +34,19 @@ final class Asboblar extends View {
     static final int BUFER = 0, TAHRIR = 1, OGIR = 2, MAVZU = 3, SOZLAMA = 4, OVOZ = 5, YANGI = 6, TARJIMA = 7, BOT = 8, AI = 9;
     // 🌐 tarjima alohida tugma emas - 🎤 bilan birlashtirildi (foydalanuvchi talabi):
     // 🎤 bosilsa - gapirish, bosib turilsa - til tanlash satri chiqadi
-    private static final int[] ODDIY = {AI, BOT, BUFER, OGIR, MAVZU, SOZLAMA};
-    private static final int[] YANGI_BILAN = {YANGI, AI, BOT, BUFER, OGIR, MAVZU, SOZLAMA};
+    // ✨ AI hozircha faqat admin klaviaturasida (server ruxsat bersa) - Asadbek, 23.12
+    private static final int[] ODDIY = {BOT, BUFER, OGIR, MAVZU, SOZLAMA};
+    private static final int[] YANGI_BILAN = {YANGI, BOT, BUFER, OGIR, MAVZU, SOZLAMA};
+    private static final int[] AI_ODDIY = {AI, BOT, BUFER, OGIR, MAVZU, SOZLAMA};
+    private static final int[] AI_YANGI = {YANGI, AI, BOT, BUFER, OGIR, MAVZU, SOZLAMA};
+    private boolean aiBor, yangiBor;
+
+    void aiKorinsin(boolean bor) { aiBor = bor; tartibTanla(); }
+
+    private void tartibTanla() {
+        int[] t = yangiBor ? (aiBor ? AI_YANGI : YANGI_BILAN) : (aiBor ? AI_ODDIY : ODDIY);
+        if (t != TARTIB) { TARTIB = t; invalidate(); }
+    }
 
     /** 🌐 Ovozli tarjima rejimi yorlig'i: null - o'chiq, aks holda "UZ⇄RU", "→RU", "→EN", "→UZ". */
     private String tarjima;
@@ -48,8 +59,8 @@ final class Asboblar extends View {
 
     /** Yangi versiya bo'lsa - chapda yashil "yangilash" tugmasi paydo bo'ladi. */
     void yangiVersiya(boolean bor) {
-        int[] t = bor ? YANGI_BILAN : ODDIY;
-        if (t != TARTIB) { TARTIB = t; invalidate(); }
+        yangiBor = bor;
+        tartibTanla();
     }
 
     private static final int R_ASBOB = 0, R_TAKLIF = 1, R_XABAR = 2, R_TIL = 3, R_QIDIRUV = 4;

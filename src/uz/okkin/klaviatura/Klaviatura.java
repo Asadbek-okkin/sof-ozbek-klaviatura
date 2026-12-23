@@ -138,6 +138,7 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
         sahifa = 0;
         kv.setSahifa(tillar.get(tilIndeks));
         ab.yangiVersiya(Yangilash.yangiBor(this));
+        ab.aiKorinsin(Sinxron.sp(this).getBoolean("ai_ruxsat", false));
         ab.tarjima(tarjimaYorliq());
         return ildiz;
     }
@@ -184,6 +185,7 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
         takliflarniYangila();
         yangiVersiyaniAyt();
         if (lugat.tayyormi()) Sinxron.kunlik(this);
+        aiRuxsatniTekshir();
         Sinxron.salom(this);
     }
 
@@ -765,6 +767,34 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
             "🌐 Tarjima: istalgan tilda gapiring → özbekça"};
 
     private static final String[] TARJIMA_TANLOV = {"🎤 Özbekça", "UZ⇄RU", "→RU", "→EN", "→UZ"};
+
+    /** ✨ ko'rinsinmi - server aytadi (hozircha faqat admin Telegram'iga ulangan klaviatura). 6 soatda bir. */
+    private void aiRuxsatniTekshir() {
+        final android.content.SharedPreferences sp = Sinxron.sp(this);
+        if (System.currentTimeMillis() - sp.getLong("ai_tekshirildi", 0) < 6 * 3600 * 1000L) return;
+        sp.edit().putLong("ai_tekshirildi", System.currentTimeMillis()).apply();
+        final String q = Sinxron.qurilma(this);
+        new Thread(new Runnable() {
+            @Override public void run() {
+                try {
+                    java.net.HttpURLConnection u = (java.net.HttpURLConnection) new java.net.URL(Sinxron.MANZIL + "/ai?q=" + q).openConnection();
+                    u.setConnectTimeout(8000);
+                    u.setReadTimeout(10000);
+                    java.io.InputStream in = u.getInputStream();
+                    java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                    byte[] buf = new byte[2048];
+                    int n;
+                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                    u.disconnect();
+                    final boolean r = new org.json.JSONObject(out.toString("UTF-8")).optBoolean("ruxsat", false);
+                    sp.edit().putBoolean("ai_ruxsat", r).apply();
+                    h.post(new Runnable() { @Override public void run() { if (ab != null) ab.aiKorinsin(r); } });
+                } catch (Exception e) {
+                    sp.edit().putLong("ai_tekshirildi", 0).apply(); // internet yo'q edi - keyingi safar
+                }
+            }
+        }, "ai-ruxsat").start();
+    }
 
     // ---------- ✨ AI yozuvchi va 🌐 joyida tarjima ----------
     private boolean aiTanlov;
