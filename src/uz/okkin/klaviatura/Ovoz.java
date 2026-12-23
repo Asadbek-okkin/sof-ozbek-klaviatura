@@ -100,10 +100,10 @@ final class Ovoz implements RecognitionListener {
             case SpeechRecognizer.ERROR_NO_MATCH:
             case SpeechRecognizer.ERROR_SPEECH_TIMEOUT: s = "Hech narsa eşitilmadi"; break;
             case SpeechRecognizer.ERROR_NETWORK:
-            case SpeechRecognizer.ERROR_NETWORK_TIMEOUT: s = "Internet yōq — ovozni tanib bōlmadi"; break;
+            case SpeechRecognizer.ERROR_NETWORK_TIMEOUT: s = "Internet yöq — ovozni tanib bölmadi"; break;
             case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS: s = "Mikrofonga ruxsat kerak"; break;
-            case SpeechRecognizer.ERROR_RECOGNIZER_BUSY: s = "Ovoz xizmati band, qayta urinib kōring"; break;
-            default: s = "Ovozni tanib bōlmadi (" + kod + ")"; break;
+            case SpeechRecognizer.ERROR_RECOGNIZER_BUSY: s = "Ovoz xizmati band, qayta urinib köring"; break;
+            default: s = "Ovozni tanib bölmadi (" + kod + ")"; break;
         }
         t.ovozXato(s);
     }

@@ -71,7 +71,7 @@ final class TahrirPanel extends LinearLayout {
             @Override public void onClick(View v) { belgilash = false; belgiYangila(); TahrirPanel.this.t.harflarga(); }
         });
         q4.addView(abc, lp(1));
-        q4.addView(tugma("Qōyiş", QOYISH, false), lp(2));
+        q4.addView(tugma("Qöyiş", QOYISH, false), lp(2));
         TextView ochir = tugma("⌫", 0, false);
         ochir.setOnClickListener(new OnClickListener() {
             @Override public void onClick(View v) { TahrirPanel.this.t.ochir(); }

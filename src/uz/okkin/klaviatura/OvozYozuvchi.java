@@ -116,7 +116,7 @@ final class OvozYozuvchi {
                         if (m != null && !m.trim().isEmpty()) t.ovozNatija(m.trim());
                         else if (m != null) t.ovozXato("Hech narsa eşitilmadi");
                         else if (zaxira != null) zaxira.run();   // server ishlamadi - telefonning o'z xizmati
-                        else t.ovozXato(x == null ? "Ovozni yozib bōlmadi" : x);
+                        else t.ovozXato(x == null ? "Ovozni yozib bölmadi" : x);
                     }
                 });
             }

@@ -712,12 +712,12 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
         CharSequence tanlangan = ic.getSelectedText(0);
         if (tanlangan != null && tanlangan.length() > 0) {
             ic.commitText(Ogir.yangiga(tanlangan), 1);
-            xabar("✅ Belgilangan matn yangi alifboga ōgirildi", 1800);
+            xabar("✅ Belgilangan matn yangi alifboga ögirildi", 1800);
             return;
         }
         ExtractedText et = ic.getExtractedText(new ExtractedTextRequest(), 0);
         if (et == null || et.text == null || et.text.length() == 0) {
-            xabar("Ōgiriş uçun matn yōq. Kirill yoki eski lotinda yozilgan matnni qōying.", 2500);
+            xabar("Ögiriş uçun matn yöq. Kirill yoki eski lotinda yozilgan matnni qöying.", 2500);
             return;
         }
         String eski = et.text.toString();
@@ -731,7 +731,7 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
         ic.setSelection(bosh, bosh + eski.length());
         ic.commitText(yangi, 1);
         ic.endBatchEdit();
-        xabar("✅ Matn yangi alifboga ōgirildi", 1800);
+        xabar("✅ Matn yangi alifboga ögirildi", 1800);
     }
 
     // ======================================================================
@@ -751,7 +751,7 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
     private static final String[] TARJIMA_REJIMLARI = {"", "avto", "ru", "en", "uz"};
     private static final String[] TARJIMA_YORLIQ = {null, "UZ⇄RU", "→RU", "→EN", "→UZ"};
     private static final String[] TARJIMA_IZOH = {
-            "🎤 Tarjima ōçirildi - oddiy ovozli yozish",
+            "🎤 Tarjima öçirildi - oddiy ovozli yoziş",
             "🌐 Tarjima: özbekça → ruscha, ruscha/inglizça → özbekça",
             "🌐 Tarjima: istalgan tilda gapiring → ruscha",
             "🌐 Tarjima: istalgan tilda gapiring → inglizça",
@@ -792,7 +792,7 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
         }
         h.removeCallbacks(xabarYop);
         String tr = tarjimaRejimi();
-        if (!botYozuvchi.boshla("uz", null, tr.isEmpty() ? null : tr)) xabar("💬 Mikrofonni oçib bōlmadi", 2500);
+        if (!botYozuvchi.boshla("uz", null, tr.isEmpty() ? null : tr)) xabar("💬 Mikrofonni oçib bölmadi", 2500);
     }
 
     private void botNatija(String json) {
@@ -818,7 +818,7 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
             }
             xabar("📨 Tarjima yozildi, ovozli xabari botga yuborildi", 2500);
         } catch (Exception e) {
-            xabar("💬 Tarjima qilib bōlmadi", 2500);
+            xabar("💬 Tarjima qilib bölmadi", 2500);
         }
     }
 
@@ -850,7 +850,7 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
         String t = til() == Tartib.EN ? "en" : til() == Tartib.RU ? "ru" : "uz";
         String tr = tarjimaRejimi();
         if (!tr.isEmpty()) { // tarjimani faqat server qiladi - telefon xizmatiga o'tilmaydi
-            if (!yozuvchi.boshla(t, null, tr)) xabar("🎤 Mikrofonni oçib bōlmadi", 2500);
+            if (!yozuvchi.boshla(t, null, tr)) xabar("🎤 Mikrofonni oçib bölmadi", 2500);
             return;
         }
         if (!yozuvchi.boshla(t, zaxira, null)) telefonOvozi();
@@ -858,7 +858,7 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
 
     private void telefonOvozi() {
         if (!Ovoz.mavjud(this)) {
-            xabar("Ovozni tanib bōlmadi: internetni tekşiring", 3000);
+            xabar("Ovozni tanib bölmadi: internetni tekşiring", 3000);
             return;
         }
         ovoz.boshla(ovozTili());

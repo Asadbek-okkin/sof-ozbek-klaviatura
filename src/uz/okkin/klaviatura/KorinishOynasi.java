@@ -62,7 +62,7 @@ public class KorinishOynasi extends Activity {
         LinearLayout tepa = new LinearLayout(this);
         tepa.setGravity(Gravity.CENTER_VERTICAL);
         tepa.setPadding(dp(18), dp(16), dp(12), dp(10));
-        tepa.addView(matn("🎨 Klaviatura kōrinişi", 20, MATN, true), new LinearLayout.LayoutParams(0, -2, 1f));
+        tepa.addView(matn("🎨 Klaviatura körinişi", 20, MATN, true), new LinearLayout.LayoutParams(0, -2, 1f));
         TextView qayta = matn("Boşlang'iç", 14, KOK, true);
         qayta.setPadding(dp(10), dp(6), dp(6), dp(6));
         qayta.setOnClickListener(new View.OnClickListener() {
@@ -166,7 +166,7 @@ public class KorinishOynasi extends Activity {
     }
 
     private void tiklash() {
-        new AlertDialog.Builder(this).setMessage("Hamma kōriniş sozlamalari boşlang'iç holatga qaytsinmi?")
+        new AlertDialog.Builder(this).setMessage("Hamma köriniş sozlamalari boşlang'iç holatga qaytsinmi?")
                 .setPositiveButton("Ha", new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int w) {
                         SharedPreferences.Editor e = sp.edit();
@@ -177,7 +177,7 @@ public class KorinishOynasi extends Activity {
                         Dizayn.rasmFayl(KorinishOynasi.this).delete();
                         recreate();
                     }
-                }).setNegativeButton("Yōq", null).show();
+                }).setNegativeButton("Yöq", null).show();
     }
 
     @Override
@@ -206,7 +206,7 @@ public class KorinishOynasi extends Activity {
             sp.edit().putBoolean(Dizayn.RASM, true).apply();
             yangila();
         } catch (Exception e) {
-            Toast.makeText(this, "Rasmni oçib bōlmadi", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Rasmni oçib bölmadi", Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -332,7 +332,7 @@ public class KorinishOynasi extends Activity {
         hex.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         u.addView(hex);
         dl[0] = new AlertDialog.Builder(this).setTitle(nom).setView(u)
-                .setPositiveButton("Kod bilan qōyiş", new android.content.DialogInterface.OnClickListener() {
+                .setPositiveButton("Kod bilan qöyiş", new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int w) {
                         try {
                             String s = hex.getText().toString().trim();

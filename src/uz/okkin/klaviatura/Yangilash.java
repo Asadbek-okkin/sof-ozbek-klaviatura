@@ -130,7 +130,7 @@ final class Yangilash {
         return url.startsWith("https://github.com/Asadbek-okkin/sof-ozbek-klaviatura/releases/download/");
     }
 
-    /** Yangi versiyani fonda (bildirishnomasiz) yuklab qo'yadi - keyin faqat "O'rnatish" bosiladi. */
+    /** Yangi versiyani fonda (bildirishnomasiz) yuklab qo'yadi - keyin faqat "Örnatiş" bosiladi. */
     static void oldindanYukla(Context c) {
         try {
             Context ac = c.getApplicationContext();
@@ -211,6 +211,14 @@ final class Yangilash {
     }
 
     /** Yuklab oladi va o'rnatish oynasini ochadi. */
+    /** Ruxsat sozlamasidan qaytildi va ruxsat berilgan bo'lsa - o'rnatishni davom ettiradi. */
+    static void ruxsatdanQaytdi(Activity a) {
+        if (!sp(a).getBoolean("ruxsat_kutilmoqda", false)) return;
+        if (Build.VERSION.SDK_INT >= 26 && !a.getPackageManager().canRequestPackageInstalls()) return;
+        sp(a).edit().remove("ruxsat_kutilmoqda").apply();
+        if (yangiBor(a)) ornat(a);
+    }
+
     static void ornat(final Activity a) {
         String url = sp(a).getString("url", "");
         if (url.isEmpty()) return;
@@ -221,12 +229,28 @@ final class Yangilash {
             return;
         }
         if (Build.VERSION.SDK_INT >= 26 && !a.getPackageManager().canRequestPackageInstalls()) {
-            Toast.makeText(a, "Ruxsat bering: «Bu manbadan ōrnatiş», keyin yana «Yangilaş» ni bosing",
-                    Toast.LENGTH_LONG).show();
-            a.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                    Uri.parse("package:" + a.getPackageName())));
+            // ruxsat berib qaytganda o'rnatish o'zi davom etadi (Sozlash.onResume -> ruxsatKutilganmi)
+            new android.app.AlertDialog.Builder(a)
+                    .setTitle("Bir marta ruxsat kerak")
+                    .setMessage("Yangi versiyani örnatiş uçun Android ruxsat söraydi.\n\n"
+                            + "Keyingi oynada «Sof Özbek klaviatura» ustidagi «Bu manbadan ruxsat berilsin» "
+                            + "tugmasini yoqing, keyin ortga qayting — örnatiş özi davom etadi.")
+                    .setPositiveButton("Davom etiş", new android.content.DialogInterface.OnClickListener() {
+                        @Override public void onClick(android.content.DialogInterface d, int w) {
+                            sp(a).edit().putBoolean("ruxsat_kutilmoqda", true).apply();
+                            try {
+                                a.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                        Uri.parse("package:" + a.getPackageName())));
+                            } catch (Exception e) {
+                                a.startActivity(new Intent(Settings.ACTION_SECURITY_SETTINGS));
+                            }
+                        }
+                    })
+                    .setNegativeButton("Keyinroq", null)
+                    .show();
             return;
         }
+        sp(a).edit().remove("ruxsat_kutilmoqda").apply();
         Uri tayyor = tayyorUri(a);
         if (tayyor != null) { oAch(a, tayyor); return; } // fonda allaqachon yuklangan
         try {
@@ -245,7 +269,7 @@ final class Yangilash {
                     try { c.unregisterReceiver(this); } catch (Exception ignored) { }
                     Uri apk = dm.getUriForDownloadedFile(id);
                     if (apk == null) {
-                        Toast.makeText(c, "Yuklab bōlmadi. Internetni tekşirib qayta urinib kōring.", Toast.LENGTH_LONG).show();
+                        Toast.makeText(c, "Yuklab bölmadi. Internetni tekşirib qayta urinib köring.", Toast.LENGTH_LONG).show();
                         return;
                     }
                     Intent o = new Intent(Intent.ACTION_VIEW);

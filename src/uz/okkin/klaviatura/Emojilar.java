@@ -2,7 +2,7 @@ package uz.okkin.klaviatura;
 
 /** Smayliklar toifalari. 0-toifa - oxirgi ishlatilganlar (bo'sh, dastur to'ldiradi). */
 final class Emojilar {
-    /** Qidiruv: "so'zlar | smayliklar". So'z boshidan yozilsa topiladi (özbekça va inglizça). */
+    /** Qidiruv: "sözlar | smayliklar". So'z boshidan yozilsa topiladi (özbekça va inglizça). */
     static final String[] KALIT = {
             "kul kulgi kulmoq xursand quvnoq smile happy laugh | 😀 😃 😄 😁 😆 😅 😂 🤣 😊 🙂",
             "yiğla yiğlamoq xafa ğamgin qayğu cry sad | 😢 😭 😞 😔 😟 🥺 😿 💔",
@@ -36,7 +36,7 @@ final class Emojilar {
             "uy oila home house family | 🏠 🏡 👪 👨‍👩‍👧‍👦",
             "masjid namoz islom mosque | 🕌 🕋 📿 🤲",
             "pul dollar som money | 💰 💵 💸 💳 🤑",
-            "telefon qōng'iroq phone call | 📱 ☎️ 📞",
+            "telefon qöng'iroq phone call | 📱 ☎️ 📞",
             "kompyuter iş computer work | 💻 🖥 ⌨️ 🖱",
             "kitob öqiş maktab book school | 📚 📖 ✏️ 🎒 🏫",
             "musiqa qöşiq music song | 🎵 🎶 🎤 🎧 🎸 🎹",
@@ -44,7 +44,7 @@ final class Emojilar {
             "kasal dori sick | 🤒 🤕 🤧 😷 💊",
             "kelişdik tayyor ok done check | ✅ ✔️ 👌 💯",
             "savol nima question | ❓ ❔ 🤔",
-            "fikr ōyla think | 🤔 💭 🧐",
+            "fikr öyla think | 🤔 💭 🧐",
             "sir jim secret quiet | 🤫 🤐 🙊",
             "uyalaman uyat shy | 😊 🙈 ☺️",
             "aqlli zör ko'zoynak cool | 😎 🤓 🧠",
@@ -56,7 +56,7 @@ final class Emojilar {
             "omad baxt luck | 🍀 🤞 🌈",
             "kuldirgi masxara clown funny | 🤪 😜 😝 🤡",
             "ölim qörqinçli skull scary | 💀 👻 😨 😰",
-            "qōl yoziş write | ✍️ 📝 🖊",
+            "qöl yoziş write | ✍️ 📝 🖊",
             "sovğa gift | 🎁 🎀",
     };
 

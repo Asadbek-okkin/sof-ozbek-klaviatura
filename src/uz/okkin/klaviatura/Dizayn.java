@@ -20,8 +20,8 @@ final class Dizayn {
     // {nom, ko'rinadigan nom, fon, harf, funk, enter, matn, aksent, tun(1/0)}
     static final String[] MAVZU_KOD = {"avto", "qorongi", "yorug", "kok", "qora", "binafsha", "ormon", "pushti",
             "qum", "okean", "neon", "uzbek"};
-    static final String[] MAVZU_NOM = {"Telefonga moslaşsin", "Qorong'i", "Yorug'", "Tungi kōk", "Qop-qora (AMOLED)",
-            "Binafşa", "Ōrmon", "Puşti", "Qum", "Okean", "Neon", "Özbekiston"};
+    static final String[] MAVZU_NOM = {"Telefonga moslaşsin", "Qoronği", "Yoruğ", "Tungi kök", "Qop-qora (AMOLED)",
+            "Binafşa", "Örmon", "Puşti", "Qum", "Okean", "Neon", "Özbekiston"};
     private static final int[][] MAVZU_RANG = {
             null, // avto - qorongi/yorug'
             {0xFF1F2023, 0xFF3C3D41, 0xFF4A5563, 0xFF8AB4F8, 0xFFE8EAED, 0xFF8AB4F8, 1},
@@ -46,7 +46,7 @@ final class Dizayn {
     // ---------------- shriftlar ----------------
     static final String[] SHRIFT_KOD = {"", "nunito", "montserrat", "comfortaa", "rubik", "playfair", "caveat", "mono"};
     static final String[] SHRIFT_NOM = {"Standart", "Yumaloq (Nunito)", "Zamonaviy (Montserrat)", "Yumşoq (Comfortaa)",
-            "Qalin (Rubik)", "Klassik (Playfair)", "Qōlyozma (Caveat)", "Kod (Mono)"};
+            "Qalin (Rubik)", "Klassik (Playfair)", "Qölyozma (Caveat)", "Kod (Mono)"};
     private static final Typeface[] keshT = new Typeface[SHRIFT_KOD.length];
 
     static Typeface shrift(Context c, String kod) {

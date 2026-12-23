@@ -332,7 +332,7 @@ final class Asboblar extends View {
                 c.drawCircle(cx - s * 0.08f, cy + s * 0.18f, s * 0.09f, p);
                 break;
             }
-            case YANGI: { // yashil doira ichida pastga o'q - "yangi versiyani o'rnatish"
+            case YANGI: { // yashil doira ichida pastga o'q - "yangi versiyani örnatiş"
                 p.setStyle(Paint.Style.FILL);
                 p.setColor(0xFF34A853);
                 c.drawCircle(cx, cy, s * 0.62f, p);

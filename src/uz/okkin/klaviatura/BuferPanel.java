@@ -110,7 +110,7 @@ final class BuferPanel extends LinearLayout {
     private void chiz() {
         ichki.removeAllViews();
         if (royxat.isEmpty()) {
-            TextView bosh = matn("Hali hech narsa nusxalanmagan.\nMatnni nusxalasangiz, shu yerda paydo bōladi.", 14, false);
+            TextView bosh = matn("Hali hech narsa nusxalanmagan.\nMatnni nusxalasangiz, shu yerda paydo böladi.", 14, false);
             bosh.setTextColor(KlaviaturaView.HINT);
             bosh.setGravity(Gravity.CENTER);
             bosh.setPadding(0, (int) (30 * d), 0, 0);

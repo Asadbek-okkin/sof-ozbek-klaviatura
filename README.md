@@ -6,7 +6,7 @@ Android klaviaturasi — 2026-yilgi yangi o'zbek lotin alifbosi uchun (Ö Ş Ç 
 - So'z takliflari va avtomatik tuzatish (120 000 so'zlik lug'at), o'rganadi
 - Ovozli yozish, kirill / eski lotin matnni yangi alifboga o'girish
 - Rus va ingliz klaviaturasi, bufer, tahrir paneli, 5 ta mavzu
-- Yozilgan matn hech qayerga yuborilmaydi; internet faqat yangi versiyani tekshirish uchun
+- Klaviaturada yozilgan matn hech qayerga yuborilmaydi. Internet: yangi versiyani tekshirish, ovozli yozish va tarjima (ovoz serverda matnga aylanadi va tarjima qilinadi, saqlanmaydi), «Lug'atni boyitishga yordam» yoqilgan bo'lsa - lug'atda yo'q alohida so'zlar
 
 Yuklab olish: [Releases](../../releases/latest) → `SofOzbekKlaviatura.apk`.
 

@@ -10,7 +10,7 @@ import android.os.Build;
 final class Tovushlar {
     static final String[] NOMLAR = {"standart", "yumshoq", "mexanik", "mashinka", "pufak", "tomchi", "nota"};
     static final String[] KORINISH = {"Standart (telefon)", "Yumşoq", "Mexanik klaviatura", "Yozuv maşinkasi",
-            "Pufak", "Suv tomçisi", "Qōng'iroq"};
+            "Pufak", "Suv tomçisi", "Qöng'iroq"};
     private static final int[] FAYL = {0, R.raw.tovush_yumshoq, R.raw.tovush_mexanik, R.raw.tovush_mashinka,
             R.raw.tovush_pufak, R.raw.tovush_tomchi, R.raw.tovush_nota};
 

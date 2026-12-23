@@ -25,7 +25,7 @@ public class Ruxsat extends Activity {
         boolean berildi = natija.length > 0 && natija[0] == PackageManager.PERMISSION_GRANTED;
         Toast.makeText(this, berildi
                 ? "Ruxsat berildi. Endi 🎤 ni yana bosing."
-                : "Ovozli yozish uçun mikrofonga ruxsat kerak.", Toast.LENGTH_LONG).show();
+                : "Ovozli yoziş uçun mikrofonga ruxsat kerak.", Toast.LENGTH_LONG).show();
         finish();
     }
 }
