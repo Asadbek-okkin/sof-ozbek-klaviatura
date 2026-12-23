@@ -160,11 +160,18 @@ final class Asboblar extends View {
         float w = getWidth(), h = getHeight();
         if (rejim == R_XABAR) {
             tp.setColor(KlaviaturaView.MATN);
-            tp.setTextSize(15 * sp);
             tp.setTypeface(Typeface.DEFAULT);
             float chap = ovozXabar ? bekorEn() : 0;
             float maxW = w - (ovozXabar ? mikEn() : 0) - chap - 24 * d;
-            String s = TextUtils.ellipsize(xabar, tp, maxW, TextUtils.TruncateAt.START).toString();
+            // sig'masa avval harf kichrayadi (ruscha/inglizcha matnlar uzunroq)
+            float o = 15;
+            tp.setTextSize(o * sp);
+            while (o > 11 && tp.measureText(xabar) > maxW) { o -= 0.5f; tp.setTextSize(o * sp); }
+            // holat yozuvi (🎤/🌐/⏳/✨... bilan boshlanadi) - oxiri qisqaradi, boshi ko'rinsin;
+            // ovozdan chiqayotgan matn - boshi qisqaradi, oxirgi so'zlar ko'rinsin
+            boolean holat = !xabar.isEmpty() && !Character.isLetterOrDigit(xabar.codePointAt(0));
+            String s = TextUtils.ellipsize(xabar, tp, maxW,
+                    holat ? TextUtils.TruncateAt.END : TextUtils.TruncateAt.START).toString();
             c.drawText(s, chap + (w - (ovozXabar ? mikEn() : 0) - chap) / 2, h / 2 - (tp.descent() + tp.ascent()) / 2, tp);
             if (ovozXabar) {
                 // chapda "✕ Bekor" (surilsa qizarib boradi)
@@ -233,10 +240,24 @@ final class Asboblar extends View {
                 p.setColor(i == tilJoriy ? 0xFF1A73E8 : (bosilgan == i ? KlaviaturaView.FUNK : KlaviaturaView.HARF));
                 c.drawRoundRect(r, 9 * d, 9 * d, p);
                 tp.setColor(i == tilJoriy ? 0xFFFFFFFF : KlaviaturaView.MATN);
-                tp.setTextSize((tillar.length > 5 ? 11.5f : 14) * sp);
                 tp.setTypeface(Typeface.DEFAULT_BOLD);
-                String s = TextUtils.ellipsize(tillar[i], tp, katak - 6 * d, TextUtils.TruncateAt.END).toString();
-                c.drawText(s, r.centerX(), r.centerY() - (tp.descent() + tp.ascent()) / 2, tp);
+                float o = tillar.length > 5 ? 11.5f : 14, en = katak - 8 * d;
+                tp.setTextSize(o * sp);
+                String y = tillar[i];
+                int bo = y.indexOf(' ');
+                if (tp.measureText(y) > en && bo > 0) {
+                    // sig'madi: belgi tepada, so'z pastda (2 qator), kerak bo'lsa harf kichrayadi
+                    String b1 = y.substring(0, bo), b2 = y.substring(bo + 1);
+                    if (o > 11.5f) { o = 11.5f; tp.setTextSize(o * sp); } // 2 qator 34dp katakka sig'sin
+                    while (o > 8.5f && tp.measureText(b2) > en) { o -= 0.5f; tp.setTextSize(o * sp); }
+                    b2 = TextUtils.ellipsize(b2, tp, en, TextUtils.TruncateAt.END).toString();
+                    c.drawText(b1, r.centerX(), r.centerY() - 2 * d - tp.descent(), tp);
+                    c.drawText(b2, r.centerX(), r.centerY() + 1 * d - tp.ascent(), tp);
+                } else {
+                    while (o > 8.5f && tp.measureText(y) > en) { o -= 0.5f; tp.setTextSize(o * sp); }
+                    String s = TextUtils.ellipsize(y, tp, en, TextUtils.TruncateAt.END).toString();
+                    c.drawText(s, r.centerX(), r.centerY() - (tp.descent() + tp.ascent()) / 2, tp);
+                }
             }
             return;
         }
