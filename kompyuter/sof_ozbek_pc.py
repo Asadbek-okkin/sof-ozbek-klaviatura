@@ -1,0 +1,485 @@
+"""Sof Özbek — kompyuter yordamçisi (Windows).
+
+Istalgan dasturda (VS Code, Word, Telegram, brauzer...) matnni belgilab tez tugmani bosasiz:
+  Ctrl+Shift+Space  -> menyu: ✍️ Xatosiz, 🎩 Rasmiy, 😊 Muloyim, ✂️ Qisqa, 🌟 Çiroyli, 🇷🇺 RU, 🇬🇧 EN, 🔤 Yangi alifbo
+  Ctrl+Shift+F      -> darhol xatolarni tuzatadi
+Natija belgilangan matn örniga qöyiladi (bufer oldingi holiga qaytariladi).
+
+Ixtiyoriy (sozlamada, boşlanğiçda ÖÇIQ - fizik klaviatura inglizça): ö ş ç ğ ni tez yoziş
+  o' -> ö, g' -> ğ, s' -> ş, c' -> ç  (apostrofdan keyin), yoki Ctrl+Alt+o/s/c/g.
+
+Server: https://inok.uz/claude-pc/klaviatura/ai  (hozircha faqat admin Telegram'iga ulangan qurilma).
+Yangilanish: GitHub relizidagi "pc" tegi (SofOzbekPC.exe) - özi tekşiradi va yangilaydi.
+"""
+import ctypes
+import json
+import os
+import subprocess
+import sys
+import threading
+import time
+import tkinter as tk
+import urllib.error
+import urllib.request
+import uuid
+import webbrowser
+
+import keyboard
+import pystray
+import win32clipboard
+import win32con
+from PIL import Image, ImageDraw, ImageFont
+
+VERSIYA = "1.0.0"
+ILOVA = "Sof Özbek PC"
+SERVER = "https://inok.uz/claude-pc/klaviatura"
+RELIZ = "https://api.github.com/repos/Asadbek-okkin/sof-ozbek-klaviatura/releases/tags/pc"
+BOT = "SofOzbekTarjimaBot"
+PAPKA = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "SofOzbekPC")
+SOZ_FAYL = os.path.join(PAPKA, "sozlamalar.json")
+os.makedirs(PAPKA, exist_ok=True)
+
+AMALLAR = [("xatosiz", "✍️  Xatosiz qiliş"), ("rasmiy", "🎩  Rasmiy"), ("muomala", "😊  Muloyim"),
+           ("qisqa", "✂️  Qisqa"), ("chiroyli", "🌟  Çiroyli"), ("ru", "🇷🇺  Rusçaga"), ("en", "🇬🇧  Inglizçaga"),
+           ("ogir", "🔤  Yangi alifboga ögiriş")]
+
+
+# ------------------------------------------------------------------ sozlamalar
+def soz_oqi():
+    s = {"q": None, "harflar": False, "avto_ishga": True, "tugma": "ctrl+shift+space", "tez": "ctrl+shift+f"}
+    try:
+        with open(SOZ_FAYL, encoding="utf-8") as f:
+            s.update(json.load(f))
+    except Exception:
+        pass
+    if not s["q"]:
+        s["q"] = "pc-" + uuid.uuid4().hex[:24]
+    return s
+
+
+SOZ = soz_oqi()
+
+
+def soz_yoz():
+    with open(SOZ_FAYL, "w", encoding="utf-8") as f:
+        json.dump(SOZ, f, ensure_ascii=False, indent=1)
+
+
+soz_yoz()
+
+
+# ------------------------------------------------------------------ eski yozuv -> yangi alifbo (telefondagi Ogir.java bilan bir xil)
+TUTUQLAR = "'ʻʼ‘’`´"
+KIRILL = {"а": "a", "б": "b", "в": "v", "г": "g", "ғ": "ğ", "д": "d", "ё": "yo", "ж": "j", "з": "z", "и": "i", "й": "y",
+          "к": "k", "қ": "q", "л": "l", "м": "m", "н": "n", "о": "o", "ў": "ö", "п": "p", "р": "r", "с": "s", "т": "t",
+          "у": "u", "ф": "f", "х": "x", "ҳ": "h", "ч": "ç", "ш": "ş", "щ": "şç", "ъ": "ʼ", "ь": "", "э": "e", "ю": "yu",
+          "я": "ya", "ы": "i"}
+UNLI = set("аеёиоуўэюяАЕЁИОУЎЭЮЯ")
+
+
+def kirilldan(s):
+    out = []
+    for i, ch in enumerate(s):
+        k = ch.lower()
+        katta = ch != k
+        old = s[i - 1] if i else " "
+        boshi = not old.isalpha()
+        if k == "е":
+            r = "ye" if (boshi or old in UNLI or old in "ъьЪЬ") else "e"
+        elif k == "ц":
+            r = "s" if boshi else "ts"
+        elif k in KIRILL:
+            r = KIRILL[k]
+            if k == "ъ":
+                katta = False
+        else:
+            r, katta = ch, False
+        if katta and r:
+            keyingi = s[i + 1] if i + 1 < len(s) else " "
+            r = r.upper() if (len(r) == 1 or keyingi.isupper()) else r[0].upper() + r[1:]
+        out.append(r)
+    return "".join(out)
+
+
+def eski_lotindan(s):
+    b, n, i = [], len(s), 0
+    while i < n:
+        c = s[i]
+        k = s[i + 1] if i + 1 < n else ""
+        k2 = s[i + 2] if i + 2 < n else ""
+        if k and k in TUTUQLAR and ((c in "oO" and k2.isalpha()) or c in "gG"):
+            b.append({"o": "ö", "O": "Ö", "g": "ğ", "G": "Ğ"}[c]); i += 2; continue
+        if c in "sS" and k in "hH" and k:
+            b.append("ş" if c == "s" else "Ş"); i += 2; continue
+        if c in "cC" and k in "hH" and k:
+            b.append("ç" if c == "c" else "Ç"); i += 2; continue
+        if c in TUTUQLAR:
+            old = i > 0 and s[i - 1].isalpha()
+            b.append("ʼ" if old and k.isalpha() else c); i += 1; continue
+        b.append(c); i += 1
+    return "".join(b)
+
+
+def yangiga(s):
+    if any("\u0400" <= ch <= "\u04ff" for ch in s):
+        s = kirilldan(s)
+    return eski_lotindan(s)
+
+
+# ------------------------------------------------------------------ bufer (clipboard)
+def bufer_ol():
+    for _ in range(10):
+        try:
+            win32clipboard.OpenClipboard()
+            try:
+                if win32clipboard.IsClipboardFormatAvailable(win32con.CF_UNICODETEXT):
+                    return win32clipboard.GetClipboardData(win32con.CF_UNICODETEXT)
+                return None
+            finally:
+                win32clipboard.CloseClipboard()
+        except Exception:
+            time.sleep(0.05)
+    return None
+
+
+def bufer_qoy(matn):
+    for _ in range(10):
+        try:
+            win32clipboard.OpenClipboard()
+            try:
+                win32clipboard.EmptyClipboard()
+                if matn is not None:
+                    win32clipboard.SetClipboardData(win32con.CF_UNICODETEXT, matn)
+                return
+            finally:
+                win32clipboard.CloseClipboard()
+        except Exception:
+            time.sleep(0.05)
+
+
+def bufer_raqami():
+    return ctypes.windll.user32.GetClipboardSequenceNumber()
+
+
+def tugmalarni_qoyib_yubor():
+    for t in ("ctrl", "shift", "alt", "windows"):
+        try:
+            keyboard.release(t)
+        except Exception:
+            pass
+
+
+def belgilangan_matn():
+    """Faol dasturdagi belgilangan matnni Ctrl+C bilan oladi. Belgilanmagan bo'lsa None."""
+    eski = bufer_ol()
+    tugmalarni_qoyib_yubor()
+    time.sleep(0.08)
+    oldin = bufer_raqami()
+    keyboard.send("ctrl+c")
+    for _ in range(30):
+        time.sleep(0.03)
+        if bufer_raqami() != oldin:
+            break
+    if bufer_raqami() == oldin:
+        return eski, None
+    return eski, bufer_ol()
+
+
+def joyiga_qoy(eski_bufer, matn):
+    bufer_qoy(matn)
+    time.sleep(0.05)
+    keyboard.send("ctrl+v")
+    time.sleep(0.35)
+    bufer_qoy(eski_bufer)  # foydalanuvchining buferi qaytadi
+
+
+# ------------------------------------------------------------------ server
+def ai(amal, matn):
+    b = json.dumps({"q": SOZ["q"], "v": "pc-" + VERSIYA, "a": "Windows", "amal": amal, "matn": matn}).encode("utf-8")
+    r = urllib.request.Request(SERVER + "/ai", data=b, headers={"Content-Type": "application/json"}, method="POST")
+    try:
+        with urllib.request.urlopen(r, timeout=45) as j:
+            return json.loads(j.read().decode("utf-8")).get("matn"), None
+    except urllib.error.HTTPError as e:
+        if e.code == 403:
+            return None, "ulanmagan"
+        if e.code == 429:
+            return None, "Bugungi bepul çegara tugadi"
+        return None, f"Server xatosi ({e.code})"
+    except Exception:
+        return None, "Internet yöq yoki server javob bermadi"
+
+
+# ------------------------------------------------------------------ oyna / bildirishnoma (tkinter bitta oqimda)
+ROOT = None
+NAVBAT = []
+
+
+def ui(fn):
+    NAVBAT.append(fn)
+
+
+def ui_tsikl():
+    global ROOT
+    ROOT = tk.Tk()
+    ROOT.withdraw()
+
+    def tekshir():
+        while NAVBAT:
+            try:
+                NAVBAT.pop(0)()
+            except Exception as e:
+                print("ui:", e)
+        ROOT.after(40, tekshir)
+
+    tekshir()
+    ROOT.mainloop()
+
+
+def xabar(matn, ms=2200, rang="#202124"):
+    def f():
+        w = tk.Toplevel(ROOT)
+        w.overrideredirect(True)
+        w.attributes("-topmost", True)
+        w.configure(bg=rang)
+        tk.Label(w, text=matn, fg="white", bg=rang, font=("Segoe UI", 11), padx=16, pady=10, wraplength=420,
+                 justify="left").pack()
+        w.update_idletasks()
+        sw, sh = w.winfo_screenwidth(), w.winfo_screenheight()
+        w.geometry(f"+{sw - w.winfo_width() - 24}+{sh - w.winfo_height() - 72}")
+        w.after(ms, w.destroy)
+    ui(f)
+
+
+def menyu_korsat():
+    x, y = ROOT.winfo_pointerx(), ROOT.winfo_pointery()
+
+    def f():
+        m = tk.Menu(ROOT, tearoff=0, font=("Segoe UI Emoji", 11), bg="#ffffff", activebackground="#1a73e8",
+                    activeforeground="white")
+        for kod, nom in AMALLAR:
+            m.add_command(label=nom, command=lambda k=kod: threading.Thread(target=bajar, args=(k,), daemon=True).start())
+        m.add_separator()
+        m.add_command(label="✕  Bekor", command=lambda: None)
+        try:
+            m.tk_popup(ROOT.winfo_pointerx(), ROOT.winfo_pointery())
+        finally:
+            m.grab_release()
+    ui(f)
+
+
+ishlayapti = threading.Lock()
+
+
+def bajar(amal):
+    if not ishlayapti.acquire(blocking=False):
+        return
+    try:
+        time.sleep(0.15)  # menyu yopilib, fokus dasturga qaytsin
+        eski, matn = belgilangan_matn()
+        if not matn or not matn.strip():
+            xabar("✨ Avval matnni belgilang, keyin tugmani bosing", 2500, "#b06000")
+            return
+        if amal == "ogir":
+            yangi = yangiga(matn)
+            if yangi == matn:
+                xabar("✅ Matn allaqaçon yangi alifboda", 1800)
+                bufer_qoy(eski)
+                return
+            joyiga_qoy(eski, yangi)
+            xabar("✅ Yangi alifboga ögirildi", 1500, "#137333")
+            return
+        xabar("✨ Işlanmoqda...", 1500)
+        natija, xato = ai(amal, matn)
+        if xato == "ulanmagan":
+            bufer_qoy(eski)
+            xabar("🔗 Avval kompyuterni Telegram'ga ulang: brauzerda bot oçiladi — START ni bosing, keyin qayta urinib köring.",
+                  6000, "#b06000")
+            webbrowser.open(f"https://t.me/{BOT}?start=u_{SOZ['q']}")
+            return
+        if not natija:
+            bufer_qoy(eski)
+            xabar("⚠️ " + (xato or "Javob kelmadi"), 3000, "#a50e0e")
+            return
+        # oxiridagi qator tugashini saqlaymiz (VS Code'da butun qator belgilansa)
+        if matn.endswith("\n") and not natija.endswith("\n"):
+            natija += "\r\n" if matn.endswith("\r\n") else "\n"
+        joyiga_qoy(eski, natija)
+        xabar("✅ Tayyor", 1200, "#137333")
+    finally:
+        ishlayapti.release()
+
+
+# ------------------------------------------------------------------ ö ş ç ğ yozish (ixtiyoriy)
+HARF = {"o": "ö", "g": "ğ", "s": "ş", "c": "ç", "O": "Ö", "G": "Ğ", "S": "Ş", "C": "Ç"}
+oxirgi_harf = {"h": None, "t": 0.0}
+harf_ilgaklar = []
+
+
+def harflar_yoq(yoq):
+    for h in harf_ilgaklar:
+        try:
+            keyboard.unhook(h)
+        except Exception:
+            pass
+    harf_ilgaklar.clear()
+    for k in "ogsc":
+        try:
+            keyboard.remove_hotkey(f"ctrl+alt+{k}")
+        except Exception:
+            pass
+    if not yoq:
+        return
+
+    def bosildi(e):
+        if e.event_type != "down":
+            return
+        n = e.name or ""
+        if len(n) == 1 and n in HARF:
+            oxirgi_harf["h"], oxirgi_harf["t"] = n, time.time()
+        elif n in ("'", "apostrophe") and oxirgi_harf["h"] and time.time() - oxirgi_harf["t"] < 1.2:
+            h = oxirgi_harf["h"]
+            oxirgi_harf["h"] = None
+            # apostrof yozilib bo'lgach: harf + apostrofni o'chirib, yangi harfni yozamiz
+            threading.Timer(0.02, lambda: (keyboard.send("backspace"), keyboard.send("backspace"), keyboard.write(HARF[h]))).start()
+        else:
+            oxirgi_harf["h"] = None
+
+    harf_ilgaklar.append(keyboard.hook(bosildi))
+    for k in "ogsc":
+        keyboard.add_hotkey(f"ctrl+alt+{k}", lambda k=k: (tugmalarni_qoyib_yubor(), keyboard.write(HARF[k])), suppress=True)
+
+
+# ------------------------------------------------------------------ avtoishga tushish va yangilanish
+def avto_ishga(yoq):
+    import winreg
+    kalit = winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run", 0, winreg.KEY_SET_VALUE)
+    try:
+        if yoq and getattr(sys, "frozen", False):
+            winreg.SetValueEx(kalit, "SofOzbekPC", 0, winreg.REG_SZ, f'"{sys.executable}"')
+        else:
+            try:
+                winreg.DeleteValue(kalit, "SofOzbekPC")
+            except FileNotFoundError:
+                pass
+    finally:
+        winreg.CloseKey(kalit)
+
+
+def versiya_son(v):
+    return tuple(int(x) for x in v.strip().lstrip("v").split(".") if x.isdigit())
+
+
+def yangilanish(qolda=False):
+    """GitHub 'pc' relizida yangi SofOzbekPC.exe bo'lsa - yuklab, o'zini almashtirib qayta ishga tushadi."""
+    try:
+        r = urllib.request.Request(RELIZ, headers={"User-Agent": "SofOzbekPC"})
+        with urllib.request.urlopen(r, timeout=20) as j:
+            d = json.loads(j.read().decode("utf-8"))
+        import re
+        m = re.search(r"pc-v?(\d+\.\d+\.\d+)", d.get("name", "") + " " + d.get("body", ""))
+        if not m or versiya_son(m.group(1)) <= versiya_son(VERSIYA):
+            if qolda:
+                xabar(f"✅ Eng yangi versiya örnatilgan ({VERSIYA})", 2500)
+            return
+        url = next((a["browser_download_url"] for a in d.get("assets", []) if a["name"] == "SofOzbekPC.exe"), None)
+        if not url or not url.startswith("https://github.com/Asadbek-okkin/sof-ozbek-klaviatura/releases/download/"):
+            return
+        if not getattr(sys, "frozen", False):
+            xabar(f"🆕 Yangi versiya bor: {m.group(1)} (exe emas, yangilanmaydi)", 3000)
+            return
+        xabar(f"⬇️ Yangi versiya {m.group(1)} yuklanmoqda...", 3000)
+        yangi = sys.executable + ".yangi"
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "SofOzbekPC"}), timeout=120) as j, \
+                open(yangi, "wb") as f:
+            f.write(j.read())
+        if os.path.getsize(yangi) < 1_000_000:
+            os.remove(yangi)
+            return
+        # exe ishlab turgan paytda o'zini almashtira olmaydi - kichik buyruq fayli almashtirib qayta ochadi
+        bat = os.path.join(PAPKA, "yangila.bat")
+        with open(bat, "w", encoding="utf-8") as f:
+            f.write(f'@echo off\r\nping 127.0.0.1 -n 3 >nul\r\nmove /y "{yangi}" "{sys.executable}" >nul\r\n'
+                    f'start "" "{sys.executable}"\r\ndel "%~f0"\r\n')
+        subprocess.Popen(["cmd", "/c", bat], creationflags=0x08000000)
+        os._exit(0)
+    except Exception as e:
+        if qolda:
+            xabar("⚠️ Yangilanişni tekşirib bölmadi: " + str(e)[:80], 3000, "#a50e0e")
+
+
+def yangilanish_tsikl():
+    time.sleep(20)
+    while True:
+        yangilanish()
+        time.sleep(6 * 3600)
+
+
+# ------------------------------------------------------------------ tray (soat yonidagi belgi)
+def ikonka():
+    img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([2, 2, 62, 62], 14, fill=(26, 119, 210))
+    try:
+        f = ImageFont.truetype("segoeuib.ttf", 30)
+    except Exception:
+        f = ImageFont.load_default()
+    d.text((32, 30), "Öz", font=f, fill="white", anchor="mm")
+    return img
+
+
+def tray():
+    def harf_almash(icon, item):
+        SOZ["harflar"] = not SOZ["harflar"]
+        soz_yoz()
+        harflar_yoq(SOZ["harflar"])
+        xabar("ö ş ç ğ tez yoziş: " + ("YOQILDI — o' → ö, Ctrl+Alt+o" if SOZ["harflar"] else "öçirildi"), 2500)
+
+    def avto_almash(icon, item):
+        SOZ["avto_ishga"] = not SOZ["avto_ishga"]
+        soz_yoz()
+        avto_ishga(SOZ["avto_ishga"])
+
+    def yordam(icon, item):
+        xabar("Matnni belgilang va bosing:\n• Ctrl+Shift+Space — menyu (xatosiz, rasmiy, qisqa, tarjima, yangi alifbo)\n"
+              "• Ctrl+Shift+F — darhol xatolarni tuzatiş", 7000)
+
+    menyu = pystray.Menu(
+        pystray.MenuItem(f"{ILOVA} {VERSIYA}", None, enabled=False),
+        pystray.MenuItem("Tez tugmalar (yordam)", yordam),
+        pystray.MenuItem("ö ş ç ğ tez yoziş (o' → ö)", harf_almash, checked=lambda i: SOZ["harflar"]),
+        pystray.MenuItem("Windows bilan birga işga tuşsin", avto_almash, checked=lambda i: SOZ["avto_ishga"]),
+        pystray.MenuItem("Telegram'ga ulaş", lambda i, it: webbrowser.open(f"https://t.me/{BOT}?start=u_{SOZ['q']}")),
+        pystray.MenuItem("Yangilanişni tekşiriş", lambda i, it: threading.Thread(target=yangilanish, args=(True,), daemon=True).start()),
+        pystray.MenuItem("Çiqiş", lambda i, it: (i.stop(), os._exit(0))),
+    )
+    pystray.Icon("SofOzbekPC", ikonka(), ILOVA, menyu).run()
+
+
+def main():
+    # bitta nusxa
+    global _qulf
+    import socket
+    _qulf = socket.socket()
+    try:
+        _qulf.bind(("127.0.0.1", 47388))
+    except OSError:
+        ctypes.windll.user32.MessageBoxW(0, "Sof Özbek PC allaqaçon işlab turibdi (soat yonidagi «Öz» belgisi).", ILOVA, 0x40)
+        return
+    try:
+        avto_ishga(SOZ["avto_ishga"])
+    except Exception:
+        pass
+    threading.Thread(target=ui_tsikl, daemon=True).start()
+    while ROOT is None:
+        time.sleep(0.05)
+    keyboard.add_hotkey(SOZ["tugma"], menyu_korsat, suppress=True)
+    keyboard.add_hotkey(SOZ["tez"], lambda: threading.Thread(target=bajar, args=("xatosiz",), daemon=True).start(), suppress=True)
+    harflar_yoq(SOZ["harflar"])
+    threading.Thread(target=yangilanish_tsikl, daemon=True).start()
+    xabar(f"✅ {ILOVA} işlayapti. Matnni belgilab Ctrl+Shift+Space ni bosing.", 3500)
+    tray()
+
+
+if __name__ == "__main__":
+    main()

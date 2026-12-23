@@ -4,3 +4,7 @@ out/
 *.idsig
 ios/build/
 ios/SofOzbek.xcodeproj/
+kompyuter/.venv/
+kompyuter/build/
+kompyuter/dist/
+*.spec
