@@ -30,10 +30,11 @@ import win32clipboard
 import win32con
 from PIL import Image, ImageDraw, ImageFont
 
-VERSIYA = "1.1.0"
+VERSIYA = "1.1.1"
 ILOVA = "Sof Özbek PC"
 SERVER = "https://inok.uz/claude-pc/klaviatura"
 RELIZ = "https://api.github.com/repos/Asadbek-okkin/sof-ozbek-klaviatura/releases/tags/pc"
+SERVER_RELIZ = "https://inok.uz/claude-pc/reliz/sof-ozbek-pc"
 BOT = "SofOzbekTarjimaBot"
 PAPKA = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "SofOzbekPC")
 SOZ_FAYL = os.path.join(PAPKA, "sozlamalar.json")
@@ -384,9 +385,18 @@ def versiya_son(v):
 def yangilanish(qolda=False):
     """GitHub 'pc' relizida yangi SofOzbekPC.exe bo'lsa - yuklab, o'zini almashtirib qayta ishga tushadi."""
     try:
-        r = urllib.request.Request(RELIZ, headers={"User-Agent": "SofOzbekPC"})
-        with urllib.request.urlopen(r, timeout=20) as j:
-            d = json.loads(j.read().decode("utf-8"))
+        # avval server orqali (GitHub API ofis IP'si uchun soatiga 60 so'rov bilan cheklangan), keyin to'g'ridan-to'g'ri
+        d = None
+        for manba in (SERVER_RELIZ, RELIZ):
+            try:
+                r = urllib.request.Request(manba, headers={"User-Agent": "SofOzbekPC"})
+                with urllib.request.urlopen(r, timeout=20) as j:
+                    d = json.loads(j.read().decode("utf-8"))
+                break
+            except Exception as e:
+                oxirgi_xato = e
+        if d is None:
+            raise oxirgi_xato
         import re
         m = re.search(r"pc-v?(\d+\.\d+\.\d+)", d.get("name", "") + " " + d.get("body", ""))
         if not m or versiya_son(m.group(1)) <= versiya_son(VERSIYA):
