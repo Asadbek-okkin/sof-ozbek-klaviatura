@@ -170,9 +170,20 @@ final class Lugat {
     String tuzat(String soz) {
         if (!tayyor) return null;
         String w = soz.toLowerCase();
-        if (w.length() < 2 || bormi(w)) return null;
+        if (w.length() < 2) return null;
+        Integer org = organgan.get(w);
+        if (org != null && org >= 2) return null; // foydalanuvchi bu so'zni ataylab yozadi
+        // lug'atda bo'lsa ham juda kam uchraydigan (korpusdagi xato yozuv: "yaxsi", "kerka", "salmo") -
+        // undan 80 baravar ko'p ishlatiladigan yaqin so'z bo'lsa, o'shanga tuzatamiz
+        long ozi = 0;
+        if (tayyor) { int oi = indeks(w); if (oi >= 0) ozi = chastota[oi]; }
+        if (ozi == 0 && qoshimcha.contains(w)) return null;
+        // eski yozuvda yozilgan bo'lsa (sh, ch, o', g'): "toshkent" -> "toşkent"
+        String yangi = Ogir.eskiLotindan(w);
+        if (!yangi.equals(w) && tayyor && indeks(yangi) >= 0 && ozi == 0) return yangi;
         String eng = null;
         long engO = 0;
+        boolean faqatYaqin = ozi >= 50; // tez-tez ishlatiladigan so'z: faqat o/ö, s/ş, c/ç, g/ğ farqi tuzatiladi ("ozbek" -> "özbek")
         Set<String> nomzodlar = new HashSet<>();
         int n = w.length();
         for (int i = 0; i <= n; i++) {
@@ -193,11 +204,15 @@ final class Lugat {
             else if (qoshimcha.contains(nz)) o = ogirlik(nz, QOSHIMCHA_CHASTOTA);
             else continue;
             // eski yozuvdan kelgan odatiy xatolarga ustunlik (o->ö, s->ş, c->ç, g->ğ)
-            if (yaqinHarf(w, nz)) o *= 4;
+            boolean yq = yaqinHarf(w, nz);
+            if (faqatYaqin && !yq) continue;
+            if (yq) o *= 4;
             if (o > engO) { engO = o; eng = nz; }
         }
         // juda kam uchraydigan so'zga tuzatmaymiz
         if (eng != null && engO < 20) return null;
+        // lug'atdagi so'zni faqat juda aniq holda almashtiramiz: yaqin harf - 10 baravar, boshqa - 40 baravar ko'p ishlatilsa
+        if (eng != null && ozi > 0 && engO < ozi * (yaqinHarf(w, eng) ? 10 * 4 : 40)) return null;
         return eng;
     }
 

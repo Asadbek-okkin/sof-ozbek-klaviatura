@@ -753,8 +753,8 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
     private static final String[] TARJIMA_YORLIQ = {null, "UZ⇄RU", "→RU", "→EN", "→UZ"};
     private static final String[] TARJIMA_IZOH = {
             "🎤 Tarjima öçirildi - oddiy ovozli yoziş",
-            "🌐 Tarjima: özbekça → ruscha, ruscha/inglizça → özbekça",
-            "🌐 Tarjima: istalgan tilda gapiring → ruscha",
+            "🌐 Tarjima: özbekça → rusça, rusça/inglizça → özbekça",
+            "🌐 Tarjima: istalgan tilda gapiring → rusça",
             "🌐 Tarjima: istalgan tilda gapiring → inglizça",
             "🌐 Tarjima: istalgan tilda gapiring → özbekça"};
 
