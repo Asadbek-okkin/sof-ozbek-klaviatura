@@ -452,6 +452,11 @@ final class Asboblar extends View {
                 bosilgan = -1;
                 invalidate();
                 if (uzunBosildi) { uzunBosildi = false; return true; }
+                // chapga surildi (Telegram'dagidek) - qayerda qo'yib yuborilganidan qat'i nazar bekor
+                if (rejim == R_XABAR && ovozXabar && b >= 97 && surish < -60 * d) { surish = 0; t.ovozBekor(); return true; }
+                if (rejim == R_XABAR && ovozXabar && b == 97) { surish = 0; t.ovozBekor(); return true; }
+                if (rejim == R_XABAR && ovozXabar && b == 98) { surish = 0; t.ovozToxtat(); return true; }
+                surish = 0;
                 if (k != b) return true;
                 if (rejim == R_TIL) { if (k >= 0) t.tilTanlandi(k); return true; }
                 if (rejim == R_QIDIRUV) {
@@ -459,9 +464,6 @@ final class Asboblar extends View {
                     else if (k >= 200 && k - 200 < natija.size()) t.qidiruvEmoji(natija.get(k - 200));
                     return true;
                 }
-                if (b == 98 && surish < -80 * d) { surish = 0; t.ovozBekor(); return true; } // chapga surildi
-                surish = 0;
-                if (k == 97) { t.ovozBekor(); return true; }
                 if (k == 98) { t.ovozToxtat(); return true; }
                 if (k == 99) { t.asbob(OVOZ); return true; }
                 if (rejim == R_TAKLIF) {
