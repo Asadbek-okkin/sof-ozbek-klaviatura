@@ -30,7 +30,7 @@ import win32clipboard
 import win32con
 from PIL import Image, ImageDraw, ImageFont
 
-VERSIYA = "1.0.0"
+VERSIYA = "1.0.1"
 ILOVA = "Sof Özbek PC"
 SERVER = "https://inok.uz/claude-pc/klaviatura"
 RELIZ = "https://api.github.com/repos/Asadbek-okkin/sof-ozbek-klaviatura/releases/tags/pc"
@@ -161,6 +161,17 @@ def bufer_raqami():
     return ctypes.windll.user32.GetClipboardSequenceNumber()
 
 
+def ctrl_bos(harf):
+    """Ctrl+<harf> ni Windows'ning o'zi orqali bosadi (virtual-key) - barcha dasturlar tushunadi."""
+    u = ctypes.windll.user32
+    vk = ord(harf.upper())
+    u.keybd_event(0x11, 0, 0, 0)          # Ctrl bosildi
+    u.keybd_event(vk, 0, 0, 0)
+    time.sleep(0.02)
+    u.keybd_event(vk, 0, 2, 0)            # qo'yib yuborildi
+    u.keybd_event(0x11, 0, 2, 0)
+
+
 def tugmalarni_qoyib_yubor():
     for t in ("ctrl", "shift", "alt", "windows"):
         try:
@@ -175,7 +186,7 @@ def belgilangan_matn():
     tugmalarni_qoyib_yubor()
     time.sleep(0.08)
     oldin = bufer_raqami()
-    keyboard.send("ctrl+c")
+    ctrl_bos("c")
     for _ in range(30):
         time.sleep(0.03)
         if bufer_raqami() != oldin:
@@ -188,7 +199,7 @@ def belgilangan_matn():
 def joyiga_qoy(eski_bufer, matn):
     bufer_qoy(matn)
     time.sleep(0.05)
-    keyboard.send("ctrl+v")
+    ctrl_bos("v")
     time.sleep(0.35)
     bufer_qoy(eski_bufer)  # foydalanuvchining buferi qaytadi
 
