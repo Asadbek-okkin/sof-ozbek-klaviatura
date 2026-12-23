@@ -684,7 +684,13 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
             case Asboblar.BOT:
                 botOvoz();
                 break;
+            case Asboblar.AI: // ✨ AI yozuvchi: nima qilishni tanlash satri
+                aiTanlov = true;
+                h.removeCallbacks(xabarYop);
+                if (ab != null) ab.tilTanlov(AI_YORLIQ, -1);
+                break;
             case Asboblar.TARJIMA: { // 🎤 bosib turildi - til tanlash satri
+                aiTanlov = false;
                 String joriy = tarjimaRejimi();
                 int i = 0;
                 for (int j = 0; j < TARJIMA_REJIMLARI.length; j++) if (TARJIMA_REJIMLARI[j].equals(joriy)) i = j;
@@ -760,8 +766,88 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
 
     private static final String[] TARJIMA_TANLOV = {"🎤 Özbekça", "UZ⇄RU", "→RU", "→EN", "→UZ"};
 
+    // ---------- ✨ AI yozuvchi va 🌐 joyida tarjima ----------
+    private boolean aiTanlov;
+    private static final String[] AI_KOD = {"xatosiz", "rasmiy", "muomala", "qisqa", "chiroyli", "ru", "en"};
+    private static final String[] AI_YORLIQ = {"✍️ Xatosiz", "🎩 Rasmiy", "😊 Muloyim", "✂️ Qisqa", "🌟 Çiroyli", "🇷🇺 RU", "🇬🇧 EN"};
+
+    /** Belgilangan matn (yoki maydondagi butun matn) AI bilan qayta yoziladi / tarjima qilinadi. */
+    private void aiQil(final int i) {
+        final InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        CharSequence tanlangan = ic.getSelectedText(0);
+        final boolean belgi = tanlangan != null && tanlangan.length() > 0;
+        String matn;
+        final int bosh;
+        if (belgi) {
+            matn = tanlangan.toString();
+            bosh = -1;
+        } else {
+            ExtractedText et = ic.getExtractedText(new ExtractedTextRequest(), 0);
+            if (et == null || et.text == null || et.text.toString().trim().isEmpty()) {
+                xabar("✨ Avval matn yozing yoki belgilang", 2200);
+                return;
+            }
+            matn = et.text.toString();
+            bosh = et.startOffset;
+        }
+        final String asl = matn;
+        h.removeCallbacks(xabarYop);
+        if (ab != null) ab.xabar("✨ " + AI_YORLIQ[i] + "...", false);
+        new Thread(new Runnable() {
+            @Override public void run() {
+                String natija = null, xato = null;
+                int qoldi = -1;
+                try {
+                    org.json.JSONObject b = new org.json.JSONObject();
+                    b.put("q", Sinxron.qurilma(Klaviatura.this));
+                    b.put("v", Sinxron.versiya(Klaviatura.this));
+                    b.put("amal", AI_KOD[i]);
+                    b.put("matn", asl);
+                    java.net.HttpURLConnection u = (java.net.HttpURLConnection) new java.net.URL(Sinxron.MANZIL + "/ai").openConnection();
+                    u.setConnectTimeout(10000);
+                    u.setReadTimeout(40000);
+                    u.setDoOutput(true);
+                    u.setRequestMethod("POST");
+                    u.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                    java.io.OutputStream o = u.getOutputStream();
+                    o.write(b.toString().getBytes("UTF-8"));
+                    o.close();
+                    int kod = u.getResponseCode();
+                    java.io.InputStream in = kod == 200 ? u.getInputStream() : u.getErrorStream();
+                    java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                    byte[] buf = new byte[8192];
+                    int n;
+                    while (in != null && (n = in.read(buf)) > 0) out.write(buf, 0, n);
+                    u.disconnect();
+                    org.json.JSONObject j = new org.json.JSONObject(out.toString("UTF-8"));
+                    if (kod == 200) { natija = j.optString("matn", ""); qoldi = j.optInt("qoldi", -1); }
+                    else if (kod == 429) xato = "Bugungi bepul çegara tugadi (" + j.optInt("chegara", 30) + " ta). Ertaga yana!";
+                    else xato = "AI javob bermadi, qayta urinib köring";
+                } catch (Exception e) {
+                    xato = "Internet yöq yoki server javob bermadi";
+                }
+                final String nt = natija, xt = xato;
+                final int ql = qoldi;
+                h.post(new Runnable() {
+                    @Override public void run() {
+                        if (nt == null || nt.isEmpty()) { xabar("✨ " + (xt == null ? "Bo'sh javob keldi" : xt), 3000); return; }
+                        InputConnection c2 = getCurrentInputConnection();
+                        if (c2 == null) return;
+                        c2.beginBatchEdit();
+                        if (!belgi) c2.setSelection(bosh, bosh + asl.length());
+                        c2.commitText(nt, 1);
+                        c2.endBatchEdit();
+                        xabar("✅ " + AI_YORLIQ[i] + (ql >= 0 && ql <= 5 ? "  · bugun yana " + ql + " ta bepul" : ""), 2200);
+                    }
+                });
+            }
+        }, "ai").start();
+    }
+
     @Override
     public void tilTanlandi(int i) {
+        if (aiTanlov) { aiTanlov = false; if (i >= 0 && i < AI_KOD.length) aiQil(i); return; }
         if (i < 0 || i >= TARJIMA_REJIMLARI.length) return;
         Sozlamalar.s(this, TARJIMA_KALIT, TARJIMA_REJIMLARI[i]);
         if (ab != null) ab.tarjima(tarjimaYorliq());

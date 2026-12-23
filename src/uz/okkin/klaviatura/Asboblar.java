@@ -31,11 +31,11 @@ final class Asboblar extends View {
         void qidiruvYop();
     }
 
-    static final int BUFER = 0, TAHRIR = 1, OGIR = 2, MAVZU = 3, SOZLAMA = 4, OVOZ = 5, YANGI = 6, TARJIMA = 7, BOT = 8;
+    static final int BUFER = 0, TAHRIR = 1, OGIR = 2, MAVZU = 3, SOZLAMA = 4, OVOZ = 5, YANGI = 6, TARJIMA = 7, BOT = 8, AI = 9;
     // 🌐 tarjima alohida tugma emas - 🎤 bilan birlashtirildi (foydalanuvchi talabi):
     // 🎤 bosilsa - gapirish, bosib turilsa - til tanlash satri chiqadi
-    private static final int[] ODDIY = {BOT, BUFER, OGIR, MAVZU, SOZLAMA};
-    private static final int[] YANGI_BILAN = {YANGI, BOT, BUFER, OGIR, MAVZU, SOZLAMA};
+    private static final int[] ODDIY = {AI, BOT, BUFER, OGIR, MAVZU, SOZLAMA};
+    private static final int[] YANGI_BILAN = {YANGI, AI, BOT, BUFER, OGIR, MAVZU, SOZLAMA};
 
     /** 🌐 Ovozli tarjima rejimi yorlig'i: null - o'chiq, aks holda "UZ⇄RU", "→RU", "→EN", "→UZ". */
     private String tarjima;
@@ -222,9 +222,9 @@ final class Asboblar extends View {
                 p.setColor(i == tilJoriy ? 0xFF1A73E8 : (bosilgan == i ? KlaviaturaView.FUNK : KlaviaturaView.HARF));
                 c.drawRoundRect(r, 9 * d, 9 * d, p);
                 tp.setColor(i == tilJoriy ? 0xFFFFFFFF : KlaviaturaView.MATN);
-                tp.setTextSize(14 * sp);
+                tp.setTextSize((tillar.length > 5 ? 11.5f : 14) * sp);
                 tp.setTypeface(Typeface.DEFAULT_BOLD);
-                String s = TextUtils.ellipsize(tillar[i], tp, katak - 10 * d, TextUtils.TruncateAt.END).toString();
+                String s = TextUtils.ellipsize(tillar[i], tp, katak - 6 * d, TextUtils.TruncateAt.END).toString();
                 c.drawText(s, r.centerX(), r.centerY() - (tp.descent() + tp.ascent()) / 2, tp);
             }
             return;
@@ -373,6 +373,30 @@ final class Asboblar extends View {
                     tp.setTypeface(Typeface.DEFAULT_BOLD);
                     c.drawText(tarjima, cx, cy + s * 0.55f, tp);
                 }
+                break;
+            }
+            case AI: { // ✨ to'rt qirrali yulduzcha + kichik yulduzcha - "AI yozuvchi"
+                yol.reset();
+                float R = s * 0.42f, r0 = s * 0.12f, x0 = cx - s * 0.08f, y0 = cy + s * 0.06f;
+                yol.moveTo(x0, y0 - R);
+                yol.quadTo(x0 + r0, y0 - r0, x0 + R, y0);
+                yol.quadTo(x0 + r0, y0 + r0, x0, y0 + R);
+                yol.quadTo(x0 - r0, y0 + r0, x0 - R, y0);
+                yol.quadTo(x0 - r0, y0 - r0, x0, y0 - R);
+                yol.close();
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(KlaviaturaView.AKSENT);
+                c.drawPath(yol, p);
+                float x1 = cx + s * 0.36f, y1 = cy - s * 0.34f, R1 = s * 0.16f, r1 = s * 0.05f;
+                yol.reset();
+                yol.moveTo(x1, y1 - R1);
+                yol.quadTo(x1 + r1, y1 - r1, x1 + R1, y1);
+                yol.quadTo(x1 + r1, y1 + r1, x1, y1 + R1);
+                yol.quadTo(x1 - r1, y1 + r1, x1 - R1, y1);
+                yol.quadTo(x1 - r1, y1 - r1, x1, y1 - R1);
+                yol.close();
+                c.drawPath(yol, p);
+                stroke(KlaviaturaView.MATN);
                 break;
             }
             case BOT: { // 💬 gap pufakchasi ichida ovoz to'lqinlari - "ovozli tarjima botga"
