@@ -34,7 +34,7 @@ final class TahrirPanel extends LinearLayout {
         this.t = t;
         d = c.getResources().getDisplayMetrics().density;
         setOrientation(VERTICAL);
-        setBackgroundColor(KlaviaturaView.FON);
+        setBackgroundColor(KlaviaturaView.USTFON);
         setPadding((int) (4 * d), (int) (4 * d), (int) (4 * d), (int) (4 * d));
 
         LinearLayout q1 = qator();

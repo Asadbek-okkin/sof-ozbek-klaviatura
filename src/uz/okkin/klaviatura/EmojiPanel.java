@@ -28,6 +28,7 @@ final class EmojiPanel extends LinearLayout {
         void emoji(String e);
         void ochir();
         void harflarga();
+        void qidir(); // 🔍 smaylik qidiruvi
     }
 
     private static final int MAX_OXIRGI = 40;
@@ -52,10 +53,18 @@ final class EmojiPanel extends LinearLayout {
         if (!s.isEmpty()) oxirgi.addAll(Arrays.asList(s.split(" ")));
 
         setOrientation(VERTICAL);
-        setBackgroundColor(KlaviaturaView.FON);
+        setBackgroundColor(KlaviaturaView.USTFON);
 
         LinearLayout tabQator = new LinearLayout(c);
         tabQator.setOrientation(HORIZONTAL);
+        TextView izla = new TextView(c);
+        izla.setText("🔍");
+        izla.setTextSize(17);
+        izla.setGravity(Gravity.CENTER);
+        izla.setOnClickListener(new OnClickListener() {
+            @Override public void onClick(View v) { EmojiPanel.this.t.qidir(); }
+        });
+        tabQator.addView(izla, new LayoutParams(0, (int) (40 * d), 1f));
         for (int i = 0; i < tablar.length; i++) {
             TextView tv = new TextView(c);
             tv.setText(Emojilar.BELGI[i]);

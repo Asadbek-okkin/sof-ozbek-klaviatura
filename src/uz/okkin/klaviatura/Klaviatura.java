@@ -119,7 +119,18 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
         }
         LinearLayout ildiz = new LinearLayout(this);
         ildiz.setOrientation(LinearLayout.VERTICAL);
-        ildiz.setBackgroundColor(KlaviaturaView.FON);
+        if (KlaviaturaView.FON_RASM != null) {
+            ildiz.setBackground(new android.graphics.drawable.Drawable() {
+                @Override public void draw(android.graphics.Canvas cv) {
+                    KlaviaturaView.fonChiz(cv, getBounds().width(), getBounds().height());
+                }
+                @Override public void setAlpha(int a) { }
+                @Override public void setColorFilter(android.graphics.ColorFilter f) { }
+                @Override public int getOpacity() { return android.graphics.PixelFormat.OPAQUE; }
+            });
+        } else {
+            ildiz.setBackgroundColor(KlaviaturaView.FON);
+        }
         ildiz.addView(ab, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
         ildiz.addView(konteyner, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
@@ -233,6 +244,7 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
     /** Gap boshida avtomatik katta harf. */
     private void avtoKatta() {
         if (kv == null || sahifa != 0 || kv.katta() == 2) return;
+        if (qidiruv != null) { kv.setKatta(0); return; }
         if (avtoKattaYoq) return;
         EditorInfo ei = getCurrentInputEditorInfo();
         InputConnection ic = getCurrentInputConnection();
@@ -281,6 +293,7 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
 
     private void takliflarniYangila() {
         if (ab == null || ab.xabarmi()) return;
+        if (qidiruv != null) { ab.qidiruv(qidiruv, Emojilar.izla(qidiruv, 24)); return; }
         if (!takliflarKerak()) { ab.asboblar(); return; }
         String w = joriySoz();
         if (w.isEmpty() || !lugat.tayyormi()) { ab.asboblar(); return; }
@@ -349,6 +362,13 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
 
     @Override
     public void matn(String s) {
+        if (qidiruv != null) { // 🔍 smaylik qidiruvi: harflar qidiruv so'ziga yoziladi
+            if (" ".equals(s) && qidiruv.isEmpty()) return;
+            qidiruv = (qidiruv + s.toLowerCase(Locale.ROOT)).replaceAll("^ +", "");
+            if (qidiruv.length() > 24) qidiruv = qidiruv.substring(0, 24);
+            takliflarniYangila();
+            return;
+        }
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
         long hozir = System.currentTimeMillis();
@@ -417,6 +437,7 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
                 if (ic != null) enter(ic);
                 break;
             case Tartib.EMOJI:
+                qidiruv = null;
                 panelKorsat(ep);
                 ep.ochildi();
                 break;
@@ -508,6 +529,30 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
         ab.asboblar();
     }
 
+    // ---------- 🔍 smaylik qidiruvi ----------
+    private String qidiruv;           // null - qidiruv yo'q
+    private boolean qidiruvBoshlanmoqda;
+
+    @Override
+    public void qidir() {
+        qidiruvBoshlanmoqda = true;
+        qidiruv = "";
+        harflarga();
+        takliflarniYangila();
+    }
+
+    @Override
+    public void qidiruvEmoji(String e) {
+        emoji(e);
+    }
+
+    @Override
+    public void qidiruvYop() {
+        qidiruv = null;
+        panelKorsat(ep);
+        ep.ochildi();
+    }
+
     @Override
     public void emoji(String e) {
         InputConnection ic = getCurrentInputConnection();
@@ -516,6 +561,7 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
 
     @Override
     public void harflarga() {
+        if (qidiruvBoshlanmoqda) qidiruvBoshlanmoqda = false; else qidiruv = null;
         for (View v : new View[]{ep, bp, tp}) if (v != null) v.setVisibility(View.GONE);
         if (kv != null) {
             kv.setVisibility(View.VISIBLE);
@@ -527,6 +573,11 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
 
     @Override
     public void ochir() {
+        if (qidiruv != null && kv != null && kv.getVisibility() == View.VISIBLE) {
+            if (!qidiruv.isEmpty()) qidiruv = qidiruv.substring(0, qidiruv.length() - 1);
+            takliflarniYangila();
+            return;
+        }
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
         // avtomatik tuzatishni bekor qilish: tuzatilgan so'z o'rniga yozilgani qaytadi
@@ -614,16 +665,10 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
             case Asboblar.OGIR:
                 ogir();
                 break;
-            case Asboblar.MAVZU: {
-                String joriy = Sozlamalar.mavzu(this);
-                int i = 0;
-                for (int j = 0; j < Sozlamalar.MAVZULAR.length; j++) if (Sozlamalar.MAVZULAR[j].equals(joriy)) i = j;
-                i = (i + 1) % Sozlamalar.MAVZULAR.length;
-                Sozlamalar.s(this, Sozlamalar.MAVZU, Sozlamalar.MAVZULAR[i]);
-                KlaviaturaView.mavzu(this);
-                setInputView(onCreateInputView());
-                harflarga();
-                xabar("🎨 " + Sozlamalar.MAVZU_NOMLARI[i], 1500);
+            case Asboblar.MAVZU: { // 🎨 - klaviatura ko'rinishini moslash oynasi (jonli ko'rinish bilan)
+                Intent i = new Intent(this, KorinishOynasi.class);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
                 break;
             }
             case Asboblar.SOZLAMA: {

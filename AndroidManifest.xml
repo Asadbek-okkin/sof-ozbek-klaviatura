@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="uz.okkin.klaviatura"
-    android:versionCode="17"
-    android:versionName="2.9">
+    android:versionCode="18"
+    android:versionName="3.0">
 
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="34" />
 
@@ -39,6 +39,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".KorinishOynasi"
+            android:label="Klaviatura kōrinişi"
+            android:exported="false" />
 
         <activity
             android:name=".Ruxsat"

@@ -168,14 +168,14 @@ public class Sozlash extends Activity {
         sar.setPadding(0, dp(24), 0, dp(4));
         l.addView(sar);
         final Context c = this;
-        l.addView(tanlov("Mavzu", Sozlamalar.MAVZU_NOMLARI, new Ol() {
-            @Override public int ol() {
-                String m = Sozlamalar.mavzu(c);
-                for (int i = 0; i < Sozlamalar.MAVZULAR.length; i++) if (Sozlamalar.MAVZULAR[i].equals(m)) return i;
-                return 0;
-            }
-            @Override public void qoy(int i) { Sozlamalar.s(c, Sozlamalar.MAVZU, Sozlamalar.MAVZULAR[i]); }
-        }));
+        LinearLayout dk = karta();
+        dk.setBackground(fon(0xFF26364D, 14));
+        dk.addView(matn("🎨 Klaviatura kōrinişi", 17, MATN, true));
+        dk.addView(matn("Mavzu, ranglar, şrift, harf kattaligi, tugma şakli va fon rasmi — jonli kōrib turib", 14, 0xFF8AB4F8, false));
+        dk.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { startActivity(new Intent(Sozlash.this, KorinishOynasi.class)); }
+        });
+        l.addView(dk, kartaLp());
         l.addView(tanlov("Tugmalar balandligi", new String[]{"Kiçik", "Oddiy", "Katta"}, new Ol() {
             @Override public int ol() { return Sozlamalar.balandlik(c); }
             @Override public void qoy(int i) { Sozlamalar.i(c, Sozlamalar.BALANDLIK, i); }

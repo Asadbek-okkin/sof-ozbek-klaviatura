@@ -26,6 +26,8 @@ final class Asboblar extends View {
         void taklifTanlandi(String soz);
         void ovozToxtat();
         void tilTanlandi(int i); // 🎤 bosib turilganda chiqqan tillardan biri
+        void qidiruvEmoji(String e); // 🔍 qidiruv natijasidan smaylik
+        void qidiruvYop();
     }
 
     static final int BUFER = 0, TAHRIR = 1, OGIR = 2, MAVZU = 3, SOZLAMA = 4, OVOZ = 5, YANGI = 6, TARJIMA = 7;
@@ -49,7 +51,21 @@ final class Asboblar extends View {
         if (t != TARTIB) { TARTIB = t; invalidate(); }
     }
 
-    private static final int R_ASBOB = 0, R_TAKLIF = 1, R_XABAR = 2, R_TIL = 3;
+    private static final int R_ASBOB = 0, R_TAKLIF = 1, R_XABAR = 2, R_TIL = 3, R_QIDIRUV = 4;
+    private String sorov = "";
+    private List<String> natija = new java.util.ArrayList<>();
+
+    /** 🔍 smaylik qidiruvi satri: chapda yozilgan so'z, o'ngda topilgan smayliklar, oxirida ✕. */
+    void qidiruv(String s, List<String> topildi) {
+        sorov = s;
+        natija = topildi;
+        rejim = R_QIDIRUV;
+        invalidate();
+    }
+
+    boolean qidiruvdami() { return rejim == R_QIDIRUV; }
+
+    private float sorovEn() { return getWidth() * 0.34f; }
     private String[] tillar = new String[0];
     private int tilJoriy = 0;
     private boolean uzunBosildi;
@@ -125,7 +141,7 @@ final class Asboblar extends View {
 
     @Override
     protected void onDraw(Canvas c) {
-        c.drawColor(KlaviaturaView.FON);
+        c.drawColor(KlaviaturaView.USTFON);
         float w = getWidth(), h = getHeight();
         if (rejim == R_XABAR) {
             tp.setColor(KlaviaturaView.MATN);
@@ -145,6 +161,43 @@ final class Asboblar extends View {
                 r.set(cx - q, cy - q, cx + q, cy + q);
                 c.drawRoundRect(r, 1.5f * d, 1.5f * d, p);
             }
+            return;
+        }
+        if (rejim == R_QIDIRUV) {
+            float sw = sorovEn();
+            r.set(4 * d, 6 * d, sw - 4 * d, h - 6 * d);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(KlaviaturaView.HARF);
+            c.drawRoundRect(r, r.height() / 2, r.height() / 2, p);
+            tp.setTypeface(Typeface.DEFAULT);
+            tp.setTextSize(14 * sp);
+            tp.setColor(sorov.isEmpty() ? KlaviaturaView.HINT : KlaviaturaView.MATN);
+            String s = TextUtils.ellipsize("🔍 " + (sorov.isEmpty() ? "nomini yozing" : sorov), tp, sw - 20 * d,
+                    TextUtils.TruncateAt.START).toString();
+            c.drawText(s, r.centerX(), r.centerY() - (tp.descent() + tp.ascent()) / 2, tp);
+            float ish = w - sw - mikEn();
+            int n = natija.size();
+            float katak = 40 * d;
+            int sigadi = (int) (ish / katak);
+            tp.setTextSize(22 * sp);
+            tp.setColor(0xFFFFFFFF);
+            for (int i = 0; i < Math.min(n, sigadi); i++) {
+                float cx = sw + katak * i + katak / 2;
+                if (bosilgan == 200 + i) yumaloq(c, cx, h / 2, 18 * d);
+                c.drawText(natija.get(i), cx, h / 2 - (tp.descent() + tp.ascent()) / 2, tp);
+            }
+            if (n == 0 && !sorov.isEmpty()) {
+                tp.setTextSize(13 * sp);
+                tp.setColor(KlaviaturaView.HINT);
+                c.drawText("topilmadi", sw + ish / 2, h / 2 - (tp.descent() + tp.ascent()) / 2, tp);
+            }
+            // ✕ - qidiruvdan chiqish (mikrofon o'rnida)
+            float mx = w - mikEn() / 2;
+            if (bosilgan == 99) yumaloq(c, mx, h / 2, 18 * d);
+            stroke(KlaviaturaView.MATN);
+            float q = 7 * d;
+            c.drawLine(mx - q, h / 2 - q, mx + q, h / 2 + q, p);
+            c.drawLine(mx - q, h / 2 + q, mx + q, h / 2 - q, p);
             return;
         }
         if (rejim == R_TIL) { // til tanlash satri (butun en)
@@ -332,6 +385,13 @@ final class Asboblar extends View {
         float w = getWidth();
         if (rejim == R_XABAR) return ovozXabar && x > w - mikEn() ? 98 : -1;
         if (rejim == R_TIL) return (int) Math.min(tillar.length - 1, x / (w / Math.max(1, tillar.length)));
+        if (rejim == R_QIDIRUV) {
+            if (x > w - mikEn()) return 99;
+            float sw = sorovEn();
+            if (x < sw) return -1;
+            int i = (int) ((x - sw) / (40 * d));
+            return i < natija.size() ? 200 + i : -1;
+        }
         if (x > w - mikEn()) return 99;
         float ishEn = w - mikEn();
         if (rejim == R_TAKLIF) return (int) Math.min(2, x / (ishEn / 3));
@@ -344,7 +404,7 @@ final class Asboblar extends View {
             case MotionEvent.ACTION_DOWN:
                 bosilgan = katak(e.getX());
                 uzunBosildi = false;
-                if (bosilgan == 99) postDelayed(mikUzun, 450);
+                if (bosilgan == 99 && rejim != R_QIDIRUV) postDelayed(mikUzun, 450);
                 invalidate();
                 return true;
             case MotionEvent.ACTION_UP: {
@@ -356,6 +416,11 @@ final class Asboblar extends View {
                 if (uzunBosildi) { uzunBosildi = false; return true; }
                 if (k != b) return true;
                 if (rejim == R_TIL) { if (k >= 0) t.tilTanlandi(k); return true; }
+                if (rejim == R_QIDIRUV) {
+                    if (k == 99) t.qidiruvYop();
+                    else if (k >= 200 && k - 200 < natija.size()) t.qidiruvEmoji(natija.get(k - 200));
+                    return true;
+                }
                 if (k == 98) { t.ovozToxtat(); return true; }
                 if (k == 99) { t.asbob(OVOZ); return true; }
                 if (rejim == R_TAKLIF) {

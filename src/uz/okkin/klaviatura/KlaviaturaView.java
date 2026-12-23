@@ -31,51 +31,36 @@ final class KlaviaturaView extends View {
         void tegdi(int kod); // tovush va tebranish
     }
 
-    // Ranglar telefon mavzusiga qarab (qorong'i / yorug') - mavzu() o'rnatadi.
-    static int FON, HARF, FUNK, ENTER, BOSILGAN, MATN, HINT, AKSENT,
-            KORINISH_FON, KORINISH_MATN, ALT_FON, ALT_TANLOV_MATN;
-    static boolean tun = true;
-
-    /** @return true agar mavzu o'zgargan bo'lsa */
+    // Ko'rinish - Dizayn.qoy() o'rnatadi (mavzu + foydalanuvchi ranglari, shrift, shakl, fon rasmi).
+    static int FON, HARF, FUNK, ENTER, ENTER_MATN, BOSILGAN, MATN, HINT, AKSENT,
+            KORINISH_FON, KORINISH_MATN, ALT_FON, ALT_TANLOV_MATN, USTFON;
+    static boolean tun = true, SOYA = true, QALIN;
+    static Typeface SHRIFT = Typeface.DEFAULT, SHRIFT_QALIN = Typeface.DEFAULT_BOLD;
+    static float OLCHAM = 1f, BURCHAK = 8, ORALIQ = 3;
+    static android.graphics.Bitmap FON_RASM;
+    static int TUGMA_ALFA = 255;
     static float koef = 1f; // tugma balandligi (sozlamadan)
-    private static String joriyMavzu = "";
 
+    /** @return true agar ko'rinish o'zgargan bo'lsa */
     static boolean mavzu(Context c) {
-        String tanlov = Sozlamalar.mavzu(c);
         int bk = Sozlamalar.balandlik(c);
         koef = bk == 0 ? 0.88f : bk == 2 ? 1.12f : 1f;
-        String nom = tanlov;
-        if ("avto".equals(tanlov)) {
-            int m = c.getResources().getConfiguration().uiMode
-                    & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
-            nom = m == android.content.res.Configuration.UI_MODE_NIGHT_NO ? "yorug" : "qorongi";
-        }
-        boolean ozgardi = !nom.equals(joriyMavzu) || FON == 0;
-        joriyMavzu = nom;
-        tun = !"yorug".equals(nom);
-        if ("kok".equals(nom)) {
-            FON = 0xFF0E1A2B; HARF = 0xFF1D2F48; FUNK = 0xFF2A4467; ENTER = 0xFF2F6FD0;
-            BOSILGAN = 0xFF3B5A85; MATN = 0xFFEAF2FF; HINT = 0xFF8FA6C4; AKSENT = 0xFF64B5F6;
-            KORINISH_FON = 0xFF3B5A85; KORINISH_MATN = 0xFFFFFFFF; ALT_FON = 0xFF24395A;
-            ALT_TANLOV_MATN = 0xFF0E1A2B;
-        } else if ("qora".equals(nom)) {
-            FON = 0xFF000000; HARF = 0xFF1B1B1D; FUNK = 0xFF2B2C30; ENTER = 0xFF2B2C30;
-            BOSILGAN = 0xFF46484D; MATN = 0xFFF1F1F1; HINT = 0xFF8A8A8A; AKSENT = 0xFF8AB4F8;
-            KORINISH_FON = 0xFF46484D; KORINISH_MATN = 0xFFFFFFFF; ALT_FON = 0xFF2B2C30;
-            ALT_TANLOV_MATN = 0xFF000000;
-        } else if (tun) {
-            FON = 0xFF1F2023; HARF = 0xFF3C3D41; FUNK = 0xFF4A5563; ENTER = 0xFF4A5563;
-            BOSILGAN = 0xFF666A72; MATN = 0xFFE8EAED; HINT = 0xFF9AA0A6; AKSENT = 0xFF8AB4F8;
-            KORINISH_FON = 0xFF5F636A; KORINISH_MATN = 0xFFFFFFFF; ALT_FON = 0xFF4A4D53;
-            ALT_TANLOV_MATN = 0xFF1F2023;
-        } else {
-            FON = 0xFFE8EAED; HARF = 0xFFFFFFFF; FUNK = 0xFFC9D2DE; ENTER = 0xFFC9D2DE;
-            BOSILGAN = 0xFFB8BEC6; MATN = 0xFF202124; HINT = 0xFF5F6368; AKSENT = 0xFF1A73E8;
-            KORINISH_FON = 0xFFFFFFFF; KORINISH_MATN = 0xFF202124; ALT_FON = 0xFFF8F9FA;
-            ALT_TANLOV_MATN = 0xFFFFFFFF;
-        }
-        return ozgardi;
+        return Dizayn.qoy(c);
     }
+
+    /** Klaviatura fon rasmini (bo'lsa) markazdan kesib chizadi. */
+    static void fonChiz(Canvas c, int w, int h) {
+        if (FON_RASM == null) { c.drawColor(FON); return; }
+        android.graphics.Bitmap b = FON_RASM;
+        float k = Math.max(w / (float) b.getWidth(), h / (float) b.getHeight());
+        float bw = b.getWidth() * k, bh = b.getHeight() * k;
+        RectF joy = new RectF((w - bw) / 2, (h - bh) / 2, (w + bw) / 2, (h + bh) / 2);
+        c.drawBitmap(b, null, joy, new Paint(Paint.FILTER_BITMAP_FLAG));
+        c.drawColor(Dizayn.alfa(FON, 0x55)); // harflar o'qilishi uchun yengil parda
+    }
+
+    /** Sozlamalardagi jonli ko'rinishda fon rasmini klaviaturaning o'zi chizadi. */
+    boolean fonOzi;
 
     private final Paint ikonP = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final android.graphics.Path yol = new android.graphics.Path();
@@ -104,7 +89,7 @@ final class KlaviaturaView extends View {
         this.t = t;
         d = c.getResources().getDisplayMetrics().density;
         sp = c.getResources().getDisplayMetrics().scaledDensity;
-        setBackgroundColor(FON);
+        setBackgroundColor(USTFON);
         matnP.setColor(MATN);
         matnP.setTextAlign(Paint.Align.CENTER);
         hintP.setColor(HINT);
@@ -114,6 +99,7 @@ final class KlaviaturaView extends View {
         korinishMatn = new TextView(c);
         korinishMatn.setGravity(Gravity.CENTER);
         korinishMatn.setTextColor(KORINISH_MATN);
+        korinishMatn.setTypeface(SHRIFT);
         korinishMatn.setTextSize(28);
         GradientDrawable kf = new GradientDrawable();
         kf.setColor(KORINISH_FON);
@@ -226,18 +212,29 @@ final class KlaviaturaView extends View {
     @Override
     protected void onDraw(Canvas c) {
         if (sahifa == null) return;
-        float gx = 2.25f * d, gy = 4 * d;
+        if (FON_RASM != null && fonOzi) fonChiz(c, getWidth(), getHeight());
+        float gx = (0.75f + ORALIQ * 0.5f) * d, gy = (2.5f + ORALIQ * 0.5f) * d;
+        Typeface oddiy = QALIN ? SHRIFT_QALIN : SHRIFT;
+        Typeface qalin = SHRIFT_QALIN;
         for (Tartib.Qator q : sahifa) {
             for (Tartib.Tugma k : q.t) {
                 int rang;
                 if (k.tur == Tartib.T_ENTER) rang = ENTER;
                 else if (k.tur == Tartib.T_FUNK) rang = FUNK;
                 else rang = HARF;
-                if (bosilganmi(k)) rang = BOSILGAN;
+                boolean bos = bosilganmi(k);
+                if (bos) rang = k.tur == Tartib.T_ENTER ? Dizayn.aralash(ENTER, MATN, 0.25f) : BOSILGAN;
                 r.set(k.x + gx, k.y + gy, k.x + k.w - gx, k.y + k.h - gy);
+                if (bos) r.inset(r.width() * 0.03f, r.height() * 0.04f); // bosilganda tugma "botadi"
                 boolean pill = k.tur == Tartib.T_ENTER || k.kod == Tartib.BELGI || k.kod == Tartib.HARF;
-                float rad = pill ? r.height() / 2 : 8 * d;
-                fonP.setColor(rang);
+                float rad = Math.min(pill ? r.height() / 2 : BURCHAK * d, r.height() / 2);
+                if (SOYA && !bos) { // tugma ostidagi yengil soya - "haqiqiy" tugma hissi
+                    fonP.setColor(Dizayn.alfa(0xFF000000, tun ? 0x66 : 0x2A));
+                    r.offset(0, 1.3f * d);
+                    c.drawRoundRect(r, rad, rad, fonP);
+                    r.offset(0, -1.3f * d);
+                }
+                fonP.setColor(Dizayn.alfa(rang, k.tur == Tartib.T_ENTER ? 255 : TUGMA_ALFA));
                 c.drawRoundRect(r, rad, rad, fonP);
 
                 if (ikonChiz(c, k)) continue;
@@ -245,11 +242,12 @@ final class KlaviaturaView extends View {
                 if (lab.isEmpty()) continue;
                 float size;
                 if (k.tur == Tartib.T_BOSHLIQ) size = 13 * sp;
-                else if (k.tur == Tartib.T_HARF) size = (q.bal < 50 ? 19 : 23) * sp;
-                else size = lab.length() > 2 ? 15 * sp : 20 * sp;
+                else if (k.tur == Tartib.T_HARF) size = (q.bal < 50 ? 18 : 23) * sp * OLCHAM;
+                else size = lab.length() > 2 ? 14 * sp : 20 * sp;
                 matnP.setTextSize(size);
-                matnP.setTypeface(k.tur == Tartib.T_FUNK && lab.length() > 2 ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
-                matnP.setColor(k.tur == Tartib.T_BOSHLIQ ? HINT : (k.kod == Tartib.SHIFT && katta == 2 ? AKSENT : MATN));
+                matnP.setTypeface(k.tur == Tartib.T_HARF ? oddiy : (lab.length() > 2 ? qalin : SHRIFT));
+                int mr = k.tur == Tartib.T_ENTER ? ENTER_MATN : MATN;
+                matnP.setColor(k.tur == Tartib.T_BOSHLIQ ? HINT : (k.kod == Tartib.SHIFT && katta == 2 ? AKSENT : mr));
                 float ty = r.centerY() - (matnP.descent() + matnP.ascent()) / 2;
                 c.drawText(lab, r.centerX(), ty, matnP);
 
@@ -267,9 +265,9 @@ final class KlaviaturaView extends View {
         if (kod != Tartib.SHIFT && kod != Tartib.OCHIR && kod != Tartib.TIL
                 && kod != Tartib.EMOJI && kod != Tartib.ENTER) return false;
         float s = (kod == Tartib.OCHIR ? 27 : 22) * d, cx = r.centerX(), cy = r.centerY();
-        ikonP.setColor(MATN);
+        ikonP.setColor(kod == Tartib.ENTER ? ENTER_MATN : MATN);
         ikonP.setStyle(Paint.Style.STROKE);
-        ikonP.setStrokeWidth(1.9f * d);
+        ikonP.setStrokeWidth(2f * d);
         ikonP.setStrokeCap(Paint.Cap.ROUND);
         ikonP.setStrokeJoin(Paint.Join.ROUND);
         yol.reset();

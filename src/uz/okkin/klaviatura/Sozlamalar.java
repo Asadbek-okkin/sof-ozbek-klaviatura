@@ -14,8 +14,8 @@ final class Sozlamalar {
 
     static String tovushTuri(Context c) { return sp(c).getString(TOVUSH_TURI, "standart"); }
 
-    static final String[] MAVZULAR = {"avto", "qorongi", "yorug", "kok", "qora"};
-    static final String[] MAVZU_NOMLARI = {"Telefonga moslaşsin", "Qorong'i", "Yorug'", "Tungi kōk", "Qop-qora (AMOLED)"};
+    static final String[] MAVZULAR = Dizayn.MAVZU_KOD;
+    static final String[] MAVZU_NOMLARI = Dizayn.MAVZU_NOM;
 
     private Sozlamalar() { }
 

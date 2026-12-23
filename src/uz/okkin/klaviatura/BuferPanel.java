@@ -43,7 +43,7 @@ final class BuferPanel extends LinearLayout {
         sp = c.getSharedPreferences("bufer", Context.MODE_PRIVATE);
         yukla();
         setOrientation(VERTICAL);
-        setBackgroundColor(KlaviaturaView.FON);
+        setBackgroundColor(KlaviaturaView.USTFON);
 
         LinearLayout tepa = new LinearLayout(c);
         tepa.setOrientation(HORIZONTAL);
