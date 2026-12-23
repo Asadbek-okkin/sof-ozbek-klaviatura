@@ -30,7 +30,7 @@ import win32clipboard
 import win32con
 from PIL import Image, ImageDraw, ImageFont
 
-VERSIYA = "1.1.1"
+VERSIYA = "1.2.0"
 ILOVA = "Sof Özbek PC"
 SERVER = "https://inok.uz/claude-pc/klaviatura"
 RELIZ = "https://api.github.com/repos/Asadbek-okkin/sof-ozbek-klaviatura/releases/tags/pc"
@@ -47,7 +47,7 @@ AMALLAR = [("xatosiz", "✍️  Xatosiz qiliş"), ("rasmiy", "🎩  Rasmiy"), ("
 
 # ------------------------------------------------------------------ sozlamalar
 def soz_oqi():
-    s = {"q": None, "harflar": False, "avto_ishga": True, "tugma": "ctrl+shift+space", "tez": "ctrl+shift+f"}
+    s = {"q": None, "harflar": False, "avto_ishga": True, "tugma": "ctrl+shift+space", "tez": "ctrl+shift+f", "til": "avto"}
     try:
         with open(SOZ_FAYL, encoding="utf-8") as f:
             s.update(json.load(f))
@@ -207,7 +207,8 @@ def joyiga_qoy(eski_bufer, matn):
 
 # ------------------------------------------------------------------ server
 def ai(amal, matn):
-    b = json.dumps({"q": SOZ["q"], "v": "pc-" + VERSIYA, "a": "Windows", "amal": amal, "matn": matn}).encode("utf-8")
+    b = json.dumps({"q": SOZ["q"], "v": "pc-" + VERSIYA, "a": "Windows", "amal": amal, "matn": matn,
+                    "til": SOZ.get("til", "avto")}).encode("utf-8")
     r = urllib.request.Request(SERVER + "/ai", data=b, headers={"Content-Type": "application/json"}, method="POST")
     try:
         with urllib.request.urlopen(r, timeout=45) as j:
@@ -523,6 +524,16 @@ def tugma_oynasi():
     ui(f)
 
 
+TILLAR = [("avto", "Avto — matnga qarab"), ("uz-lotin", "Özbekça — oddiy lotin (o' g' sh)"), ("uz", "Özbekça — yangi alifbo (ö ğ ş)"),
+          ("uz-kirill", "Özbekça — kirill"), ("ru", "Русский"), ("en", "English")]
+
+
+def til_tanla(kod):
+    SOZ["til"] = kod
+    soz_yoz()
+    xabar("✅ Tuzatiş tili: " + dict(TILLAR)[kod], 2000)
+
+
 # ------------------------------------------------------------------ tray (soat yonidagi belgi)
 def ikonka():
     img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
@@ -556,6 +567,9 @@ def tray():
         pystray.MenuItem(f"{ILOVA} {VERSIYA}", None, enabled=False),
         pystray.MenuItem("Tez tugmalar (yordam)", yordam),
         pystray.MenuItem("Tez tugmalarni özgartiriş...", lambda i, it: tugma_oynasi()),
+        pystray.MenuItem("Tuzatiş tili", pystray.Menu(*[
+            pystray.MenuItem(nom, (lambda k: lambda i, it: til_tanla(k))(kod), checked=(lambda k: lambda i: SOZ.get("til", "avto") == k)(kod),
+                             radio=True) for kod, nom in TILLAR])),
         pystray.MenuItem("ö ş ç ğ tez yoziş (o' → ö)", harf_almash, checked=lambda i: SOZ["harflar"]),
         pystray.MenuItem("Windows bilan birga işga tuşsin", avto_almash, checked=lambda i: SOZ["avto_ishga"]),
         pystray.MenuItem("Telegram'ga ulaş", lambda i, it: webbrowser.open(f"https://t.me/{BOT}?start=u_{SOZ['q']}")),
