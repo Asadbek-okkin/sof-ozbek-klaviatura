@@ -67,7 +67,7 @@ public class Sozlash extends Activity {
         LinearLayout nomlar = new LinearLayout(this);
         nomlar.setOrientation(LinearLayout.VERTICAL);
         nomlar.setPadding(dp(14), 0, 0, 0);
-        nomlar.addView(matn("Sof Özbek klaviatura", 22, MATN, true));
+        nomlar.addView(matn(getString(R.string.ilova_nomi), 22, MATN, true));
         nomlar.addView(matn(Til.t("Yangi lotin alifbosi uçun • v") + versiya(), 14, KULRANG, false));
         bosh.addView(nomlar);
         l.addView(bosh);

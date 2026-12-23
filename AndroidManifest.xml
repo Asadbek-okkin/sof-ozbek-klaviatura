@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="uz.okkin.klaviatura"
-    android:versionCode="28"
-    android:versionName="3.3.3">
+    android:versionCode="29"
+    android:versionName="3.3.4">
 
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="34" />
 
@@ -24,7 +24,7 @@
     </queries>
 
     <application
-        android:label="Sof Özbek klaviatura"
+        android:label="@string/ilova_nomi"
         android:icon="@mipmap/ic_launcher"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
         android:allowBackup="false"
@@ -32,7 +32,7 @@
 
         <activity
             android:name=".Sozlash"
-            android:label="Sof Özbek klaviatura"
+            android:label="@string/ilova_nomi"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -42,7 +42,7 @@
 
         <activity
             android:name=".KorinishOynasi"
-            android:label="Klaviatura kōrinişi"
+            android:label="@string/korinish_nomi"
             android:exported="false" />
 
         <activity
@@ -54,7 +54,7 @@
 
         <service
             android:name=".Klaviatura"
-            android:label="Sof Özbek (yangi lotin)"
+            android:label="@string/xizmat_nomi"
             android:permission="android.permission.BIND_INPUT_METHOD"
             android:exported="true">
             <intent-filter>

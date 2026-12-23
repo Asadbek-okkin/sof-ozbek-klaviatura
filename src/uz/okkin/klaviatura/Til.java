@@ -276,7 +276,7 @@ final class Til {
             {"Yangi versiyani örnatiş uçun Android ruxsat söraydi.\n\n"
                             + "Keyingi oynada «Sof Özbek klaviatura» ustidagi «Bu manbadan ruxsat berilsin» "
                             + "tugmasini yoqing, keyin ortga qayting — örnatiş özi davom etadi.",
-                    "Для установки новой версии Android запросит разрешение.\n\nВ следующем окне включите «Разрешить из этого источника» для «Sof Özbek klaviatura», затем вернитесь назад — установка продолжится сама.",
-                    "Android will ask for permission to install the new version.\n\nOn the next screen turn on «Allow from this source» for «Sof Özbek klaviatura», then come back — the installation will continue by itself."},
+                    "Для установки новой версии Android запросит разрешение.\n\nВ следующем окне включите «Разрешить из этого источника» для «Sof Özbek – клавиатура», затем вернитесь назад — установка продолжится сама.",
+                    "Android will ask for permission to install the new version.\n\nOn the next screen turn on «Allow from this source» for «Sof Özbek Keyboard», then come back — the installation will continue by itself."},
     };
 }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ilova nomi telefon tiliga qarab («Sof Özbek» hamma tilda qoladi) - 3.3.4, Asadbek 23.12 -->
+<resources>
+    <string name="ilova_nomi">Sof Özbek – клавиатура</string>
+    <string name="xizmat_nomi">Sof Özbek (новая латиница)</string>
+    <string name="tartib_nomi">Узбекский (новая латиница)</string>
+    <string name="korinish_nomi">Вид клавиатуры</string>
+</resources>

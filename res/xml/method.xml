@@ -2,7 +2,7 @@
 <input-method xmlns:android="http://schemas.android.com/apk/res/android"
     android:settingsActivity="uz.okkin.klaviatura.Sozlash">
     <subtype
-        android:label="Özbekça (yangi lotin)"
+        android:label="@string/tartib_nomi"
         android:imeSubtypeLocale="uz_UZ"
         android:imeSubtypeMode="keyboard" />
 </input-method>
