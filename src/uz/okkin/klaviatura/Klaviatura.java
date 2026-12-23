@@ -902,6 +902,14 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
     }
 
     @Override
+    public void ovozBekor() {
+        if (botYozuvchi != null) botYozuvchi.bekor();
+        if (yozuvchi != null) yozuvchi.bekor();
+        if (ovoz != null && ovoz.ishlayaptimi()) ovoz.toxtat();
+        xabar("🗑 Ovoz bekor qilindi", 1500);
+    }
+
+    @Override
     public void ovozToxtat() {
         if (botYozuvchi != null && botYozuvchi.ishlayaptimi()) { botYozuvchi.toxtat(); return; } // 💬 yozilyapti
         if (yozuvchi.ishlayaptimi()) { yozuvchi.toxtat(); return; }

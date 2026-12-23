@@ -104,7 +104,7 @@ final class OvozYozuvchi {
             if (otdi % 1000 < 130) android.util.Log.i("SofOzbek", "ovoz amp=" + amp + " shovqin=" + (int) shovqin + " chegara=" + (int) chegara + " gapirdi=" + gapirdi);
             long s = otdi / 1000;
             t.ovozHolat((tarjima != null ? "🌐 " : "🎤 ") + (gapirdi ? "Eşitilmoqda" : "Gapiring") + "...  " + s / 60 + ":" + (s % 60 < 10 ? "0" : "") + s % 60
-                    + "  · töxtatiş — bosing");
+                    + "  · yuboriş — bosing");
             if ((gapirdi && hozir - oxirgiOvoz > JIMLIK_MS) || hozir - boshlandi > MAKS_MS) { toxtat(); return; }
             if (!gapirdi && hozir - boshlandi > BOSHLASH_KUT_MS) { bekor(); t.ovozXato("Hech narsa eşitilmadi"); return; }
             h.postDelayed(this, 120);
@@ -122,6 +122,7 @@ final class OvozYozuvchi {
         if (!gapirdi) { t.ovozXato("Hech narsa eşitilmadi"); return; }
         t.ovozHolat(tarjima != null ? "⏳ Tarjima qilinmoqda..." : "⏳ Yozilmoqda...");
         final File f = fayl;
+        final int bu = nusxa;
         new Thread(new Runnable() {
             @Override public void run() {
                 String matn = null;
@@ -136,6 +137,7 @@ final class OvozYozuvchi {
                 final String m = matn, x = xato;
                 h.post(new Runnable() {
                     @Override public void run() {
+                        if (bu != nusxa) return; // foydalanuvchi bekor qildi
                         if (m != null && !m.trim().isEmpty()) t.ovozNatija(m.trim());
                         else if (m != null) t.ovozXato("Hech narsa eşitilmadi");
                         else if (zaxira != null) zaxira.run();   // server ishlamadi - telefonning o'z xizmati
@@ -146,7 +148,10 @@ final class OvozYozuvchi {
         }, "ovoz-yubor").start();
     }
 
+    private int nusxa = 0; // bekor qilinsa - kelayotgan natija tashlab yuboriladi
+
     void bekor() {
+        nusxa++;
         ishlayapti = false;
         h.removeCallbacks(kuzat);
         if (mr != null) {

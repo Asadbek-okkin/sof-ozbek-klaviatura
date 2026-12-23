@@ -25,6 +25,7 @@ final class Asboblar extends View {
         void asbob(int qaysi);
         void taklifTanlandi(String soz);
         void ovozToxtat();
+        void ovozBekor(); // ✕ Bekor yoki chapga surish - yozilgan ovoz yuborilmaydi (Telegram'dagidek)
         void tilTanlandi(int i); // 🎤 bosib turilganda chiqqan tillardan biri
         void qidiruvEmoji(String e); // 🔍 qidiruv natijasidan smaylik
         void qidiruvYop();
@@ -66,6 +67,9 @@ final class Asboblar extends View {
     boolean qidiruvdami() { return rejim == R_QIDIRUV; }
 
     private float sorovEn() { return getWidth() * 0.34f; }
+
+    private float bekorEn() { return 88 * d; }
+    private float surish = 0, bosX = 0; // chapga surib bekor qilish
     private String[] tillar = new String[0];
     private int tilJoriy = 0;
     private boolean uzunBosildi;
@@ -147,10 +151,20 @@ final class Asboblar extends View {
             tp.setColor(KlaviaturaView.MATN);
             tp.setTextSize(15 * sp);
             tp.setTypeface(Typeface.DEFAULT);
-            float maxW = w - (ovozXabar ? mikEn() : 0) - 24 * d;
+            float chap = ovozXabar ? bekorEn() : 0;
+            float maxW = w - (ovozXabar ? mikEn() : 0) - chap - 24 * d;
             String s = TextUtils.ellipsize(xabar, tp, maxW, TextUtils.TruncateAt.START).toString();
-            c.drawText(s, (w - (ovozXabar ? mikEn() : 0)) / 2, h / 2 - (tp.descent() + tp.ascent()) / 2, tp);
+            c.drawText(s, chap + (w - (ovozXabar ? mikEn() : 0) - chap) / 2, h / 2 - (tp.descent() + tp.ascent()) / 2, tp);
             if (ovozXabar) {
+                // chapda "✕ Bekor" (surilsa qizarib boradi)
+                r.set(4 * d + surish, 7 * d, chap - 4 * d + surish, h - 7 * d);
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(bosilgan == 97 || surish < -20 * d ? 0xFFE53935 : KlaviaturaView.HARF);
+                c.drawRoundRect(r, r.height() / 2, r.height() / 2, p);
+                tp.setColor(bosilgan == 97 || surish < -20 * d ? 0xFFFFFFFF : KlaviaturaView.MATN);
+                tp.setTextSize(13 * sp);
+                tp.setTypeface(Typeface.DEFAULT_BOLD);
+                c.drawText("✕ Bekor", r.centerX(), r.centerY() - (tp.descent() + tp.ascent()) / 2, tp);
                 float cx = w - mikEn() / 2, cy = h / 2;
                 p.setStyle(Paint.Style.FILL);
                 p.setColor(0xFFE53935);
@@ -398,7 +412,8 @@ final class Asboblar extends View {
 
     private int katak(float x) {
         float w = getWidth();
-        if (rejim == R_XABAR) return ovozXabar ? 98 : -1; // yozish paytida satrning istalgan joyini bosish - to'xtatadi
+        // yozish paytida: chapdagi "✕ Bekor" - bekor; qolgan joyni bosish - to'xtatib yuborish
+        if (rejim == R_XABAR) return !ovozXabar ? -1 : x < bekorEn() ? 97 : 98;
         if (rejim == R_TIL) return (int) Math.min(tillar.length - 1, x / (w / Math.max(1, tillar.length)));
         if (rejim == R_QIDIRUV) {
             if (x > w - mikEn()) return 99;
@@ -416,8 +431,16 @@ final class Asboblar extends View {
     @Override
     public boolean onTouchEvent(MotionEvent e) {
         switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_MOVE:
+                if (rejim == R_XABAR && ovozXabar && bosilgan >= 97) { // Telegram'dagidek chapga surib bekor qilish
+                    surish = Math.min(0, e.getX() - bosX);
+                    invalidate();
+                }
+                return true;
             case MotionEvent.ACTION_DOWN:
                 bosilgan = katak(e.getX());
+                bosX = e.getX();
+                surish = 0;
                 uzunBosildi = false;
                 if (bosilgan == 99 && rejim != R_QIDIRUV) postDelayed(mikUzun, 450);
                 invalidate();
@@ -436,6 +459,9 @@ final class Asboblar extends View {
                     else if (k >= 200 && k - 200 < natija.size()) t.qidiruvEmoji(natija.get(k - 200));
                     return true;
                 }
+                if (b == 98 && surish < -80 * d) { surish = 0; t.ovozBekor(); return true; } // chapga surildi
+                surish = 0;
+                if (k == 97) { t.ovozBekor(); return true; }
                 if (k == 98) { t.ovozToxtat(); return true; }
                 if (k == 99) { t.asbob(OVOZ); return true; }
                 if (rejim == R_TAKLIF) {
