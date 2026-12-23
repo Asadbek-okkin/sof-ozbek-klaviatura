@@ -35,6 +35,8 @@ final class OvozYozuvchi {
     private String til = "uz";
     private String tarjima; // null - oddiy yozish; avto/uz/ru/en - serverda tarjima
     private Runnable zaxira;
+    /** Server yo'li: "/ovoz" (oddiy) yoki "/bot-ovoz" (💬 tarjima boti). Bot uchun natija - butun JSON. */
+    String yol = "/ovoz";
 
     OvozYozuvchi(Context c, Ovoz.Tinglovchi t) {
         this.c = c.getApplicationContext();
@@ -133,7 +135,7 @@ final class OvozYozuvchi {
 
     private String yubor(File f) throws Exception {
         byte[] d = oqi(new FileInputStream(f));
-        HttpURLConnection u = (HttpURLConnection) new URL(Sinxron.MANZIL + "/ovoz").openConnection();
+        HttpURLConnection u = (HttpURLConnection) new URL(Sinxron.MANZIL + yol).openConnection();
         u.setConnectTimeout(10000);
         u.setReadTimeout(40000);
         u.setDoOutput(true);
@@ -154,7 +156,7 @@ final class OvozYozuvchi {
         }
         String s = new String(oqi(u.getInputStream()), "UTF-8");
         u.disconnect();
-        return new JSONObject(s).optString("matn", "");
+        return "/ovoz".equals(yol) ? new JSONObject(s).optString("matn", "") : s;
     }
 
     private static byte[] oqi(InputStream in) throws Exception {

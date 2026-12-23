@@ -30,11 +30,11 @@ final class Asboblar extends View {
         void qidiruvYop();
     }
 
-    static final int BUFER = 0, TAHRIR = 1, OGIR = 2, MAVZU = 3, SOZLAMA = 4, OVOZ = 5, YANGI = 6, TARJIMA = 7;
+    static final int BUFER = 0, TAHRIR = 1, OGIR = 2, MAVZU = 3, SOZLAMA = 4, OVOZ = 5, YANGI = 6, TARJIMA = 7, BOT = 8;
     // 🌐 tarjima alohida tugma emas - 🎤 bilan birlashtirildi (foydalanuvchi talabi):
     // 🎤 bosilsa - gapirish, bosib turilsa - til tanlash satri chiqadi
-    private static final int[] ODDIY = {BUFER, OGIR, MAVZU, SOZLAMA};
-    private static final int[] YANGI_BILAN = {YANGI, BUFER, OGIR, MAVZU, SOZLAMA};
+    private static final int[] ODDIY = {BOT, BUFER, OGIR, MAVZU, SOZLAMA};
+    private static final int[] YANGI_BILAN = {YANGI, BOT, BUFER, OGIR, MAVZU, SOZLAMA};
 
     /** 🌐 Ovozli tarjima rejimi yorlig'i: null - o'chiq, aks holda "UZ⇄RU", "→RU", "→EN", "→UZ". */
     private String tarjima;
@@ -358,6 +358,21 @@ final class Asboblar extends View {
                     tp.setTextSize(s * 0.42f);
                     tp.setTypeface(Typeface.DEFAULT_BOLD);
                     c.drawText(tarjima, cx, cy + s * 0.55f, tp);
+                }
+                break;
+            }
+            case BOT: { // 💬 gap pufakchasi ichida ovoz to'lqinlari - "ovozli tarjima botga"
+                r.set(cx - s * 0.5f, cy - s * 0.4f, cx + s * 0.5f, cy + s * 0.28f);
+                c.drawRoundRect(r, s * 0.2f, s * 0.2f, p);
+                yol.reset();
+                yol.moveTo(cx - s * 0.22f, cy + s * 0.28f);
+                yol.lineTo(cx - s * 0.32f, cy + s * 0.5f);
+                yol.lineTo(cx - s * 0.02f, cy + s * 0.28f);
+                c.drawPath(yol, p);
+                float[] bal = {0.08f, 0.18f, 0.26f, 0.18f, 0.08f};
+                for (int i = 0; i < 5; i++) {
+                    float x = cx + (i - 2) * s * 0.17f, yy = cy - s * 0.06f;
+                    c.drawLine(x, yy - s * bal[i], x, yy + s * bal[i], p);
                 }
                 break;
             }

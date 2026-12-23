@@ -680,6 +680,9 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
             case Asboblar.OVOZ:
                 ovozBoshla();
                 break;
+            case Asboblar.BOT:
+                botOvoz();
+                break;
             case Asboblar.TARJIMA: { // 🎤 bosib turildi - til tanlash satri
                 String joriy = tarjimaRejimi();
                 int i = 0;
@@ -762,6 +765,61 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
         Sozlamalar.s(this, TARJIMA_KALIT, TARJIMA_REJIMLARI[i]);
         if (ab != null) ab.tarjima(tarjimaYorliq());
         xabar(TARJIMA_IZOH[i] + " — endi 🎤 ni bosing", 2500);
+    }
+
+    // ---------- 💬 tarjima boti: istalgan dasturda gapirasiz -> tarjima shu yerga yoziladi, ovozi botga keladi ----------
+    private OvozYozuvchi botYozuvchi;
+
+    private void botOvoz() {
+        if (botYozuvchi == null) {
+            botYozuvchi = new OvozYozuvchi(this, new Ovoz.Tinglovchi() {
+                @Override public void ovozHolat(String m) {
+                    h.removeCallbacks(xabarYop);
+                    if (ab != null) ab.xabar(m.replace("🎤", "💬"), true);
+                }
+                @Override public void ovozNatija(String json) { botNatija(json); }
+                @Override public void ovozXato(String sabab) { xabar("💬 " + sabab, 2500); }
+            });
+            botYozuvchi.yol = "/bot-ovoz";
+        }
+        if (botYozuvchi.ishlayaptimi()) { botYozuvchi.toxtat(); return; }
+        if (Build.VERSION.SDK_INT >= 23
+                && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            Intent i = new Intent(this, Ruxsat.class);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+            return;
+        }
+        h.removeCallbacks(xabarYop);
+        String tr = tarjimaRejimi();
+        if (!botYozuvchi.boshla("uz", null, tr.isEmpty() ? null : tr)) xabar("💬 Mikrofonni oçib bōlmadi", 2500);
+    }
+
+    private void botNatija(String json) {
+        try {
+            org.json.JSONObject o = new org.json.JSONObject(json);
+            if (o.optBoolean("ulanmagan")) {
+                String havola = o.optString("havola", "");
+                xabar("💬 Avval tarjima botini ulang — Telegram oçilmoqda", 3500);
+                if (!havola.isEmpty()) {
+                    Intent i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(havola));
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    try { startActivity(i); } catch (Exception ignored) { }
+                }
+                return;
+            }
+            String m = o.optString("matn", "");
+            if (m.isEmpty()) { xabar("💬 Hech narsa eşitilmadi", 2500); return; }
+            InputConnection ic = getCurrentInputConnection();
+            if (ic != null) {
+                CharSequence oldin = ic.getTextBeforeCursor(1, 0);
+                boolean boshida = oldin == null || oldin.length() == 0 || Character.isWhitespace(oldin.charAt(0));
+                ic.commitText((boshida ? "" : " ") + m, 1);
+            }
+            xabar("📨 Tarjima yozildi, ovozli xabari botga yuborildi", 2500);
+        } catch (Exception e) {
+            xabar("💬 Tarjima qilib bōlmadi", 2500);
+        }
     }
 
     private String tarjimaRejimi() {
