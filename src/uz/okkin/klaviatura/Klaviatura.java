@@ -321,7 +321,22 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
             if (chiq.size() >= 2) { String a = chiq.get(0); chiq.set(0, chiq.get(1)); chiq.set(1, a); }
             asosiy = -1;
         }
-        ab.takliflar(chiq, asosiy);
+        // «Alloh» qoidasi: takliflarda ham doim Alloh (olloh/allox emas), takrorlar olib tashlanadi
+        String asosiySoz = asosiy >= 0 && asosiy < chiq.size() ? chiq.get(asosiy) : null;
+        List<String> toza = new ArrayList<>();
+        for (String s : chiq) {
+            String t = s.equals(w) ? s : Ogir.alloh(s);
+            if (!toza.contains(t)) toza.add(t);
+        }
+        if (asosiySoz != null) asosiy = toza.indexOf(asosiySoz.equals(w) ? w : Ogir.alloh(asosiySoz));
+        String wAl = Ogir.alloh(w);
+        if (!wAl.equals(w)) { // yozilayotgan so'zning o'zi "olloh"/"allox" - to'g'risi o'rtada
+            toza.remove(wAl);
+            toza.add(Math.min(1, toza.size()), wAl);
+            while (toza.size() > 3) toza.remove(toza.size() - 1);
+            asosiy = toza.indexOf(wAl);
+        }
+        ab.takliflar(toza, asosiy);
     }
 
     @Override
@@ -346,6 +361,18 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
         String w = joriySoz();
         if (w.length() < 2) return;
         String kichik = w.toLowerCase(Locale.ROOT);
+        if (!tuzatilmasin.contains(kichik)) {
+            // «Alloh» qoidasi - avtotuzatish o'chiq bo'lsa ham (⌫ bilan qaytarsa bo'ladi)
+            String al = Ogir.alloh(w);
+            if (!al.equals(w)) {
+                ic.deleteSurroundingText(w.length(), 0);
+                ic.commitText(al, 1);
+                tuzAsl = w;
+                tuzYangi = al;
+                tuzAjrat = ajratuvchi;
+                return;
+            }
+        }
         if (avtotuzatish && !tuzatilmasin.contains(kichik)) {
             String tuz = lugat.tuzat(w);
             if (tuz != null) {
@@ -859,7 +886,7 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
                 } catch (Exception e) {
                     xato = Til.t("Internet yöq yoki server javob bermadi");
                 }
-                final String nt = natija, xt = xato;
+                final String nt = Ogir.alloh(natija), xt = xato;
                 final int ql = qoldi;
                 h.post(new Runnable() {
                     @Override public void run() {
@@ -1035,9 +1062,9 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
         if (!tr.isEmpty()) { // tarjima natijasi: faqat özbekça bölsa yangi alifboga
             boolean kirill = false;
             for (int i = 0; i < s.length() && !kirill; i++) kirill = Character.UnicodeBlock.of(s.charAt(i)) == Character.UnicodeBlock.CYRILLIC;
-            return tr.equals("uz") || (tr.equals("avto") && !kirill && !s.startsWith("🎤") && !s.startsWith("⏳")) ? Ogir.yangiga(s) : s;
+            return Ogir.alloh(tr.equals("uz") || (tr.equals("avto") && !kirill && !s.startsWith("🎤") && !s.startsWith("⏳")) ? Ogir.yangiga(s) : s);
         }
-        return til() == Tartib.UZ ? Ogir.yangiga(s) : s;
+        return Ogir.alloh(til() == Tartib.UZ ? Ogir.yangiga(s) : s);
     }
 
     @Override

@@ -11,10 +11,46 @@ final class Ogir {
 
     private Ogir() { }
 
+    // «Alloh» doim A bilan boshlanadi va yumshoq h bilan tugaydi: olloh, allox, ollox -> Alloh (qo'shimchalari saqlanadi).
+    // Asadbek qoidasi (23.12): hamma joyda - tuzatish, takliflar, o'girish, ovoz, AI.
+    private static final java.util.regex.Pattern ALLOH =
+            java.util.regex.Pattern.compile("(?<![\\p{L}\\p{M}'ʻʼ‘’`])[AaOo][Ll][Ll][Oo][HhXxҲҳ]");
+
+    static String alloh(String s) {
+        if (s == null || s.length() < 5) return s;
+        java.util.regex.Matcher m = ALLOH.matcher(s);
+        if (!m.find()) return allohKirill(s);
+        StringBuffer b = new StringBuffer();
+        do {
+            String g = m.group();
+            boolean katta = g.equals(g.toUpperCase()) && (m.end() >= s.length() || !Character.isLowerCase(s.charAt(m.end())));
+            m.appendReplacement(b, katta ? "ALLOH" : "Alloh");
+        } while (m.find());
+        m.appendTail(b);
+        return allohKirill(b.toString());
+    }
+
+    // kirillda ham: Оллоҳ, Аллох -> Аллоҳ (ruscha «Аллах» tegilmaydi)
+    private static final java.util.regex.Pattern ALLOH_K =
+            java.util.regex.Pattern.compile("(?<![\\p{L}\\p{M}])[АаОо][Лл][Лл][Оо][ҲҳХх]");
+
+    private static String allohKirill(String s) {
+        java.util.regex.Matcher m = ALLOH_K.matcher(s);
+        if (!m.find()) return s;
+        StringBuffer b = new StringBuffer();
+        do {
+            String g = m.group();
+            boolean katta = g.equals(g.toUpperCase()) && (m.end() >= s.length() || !Character.isLowerCase(s.charAt(m.end())));
+            m.appendReplacement(b, katta ? "АЛЛОҲ" : "Аллоҳ");
+        } while (m.find());
+        m.appendTail(b);
+        return b.toString();
+    }
+
     static String yangiga(CharSequence matn) {
         String s = matn.toString();
         if (kirillBor(s)) s = kirilldan(s);
-        return eskiLotindan(s);
+        return alloh(eskiLotindan(s));
     }
 
     static boolean kirillBor(String s) {
