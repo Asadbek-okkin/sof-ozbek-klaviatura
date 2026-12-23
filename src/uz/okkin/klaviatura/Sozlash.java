@@ -121,18 +121,6 @@ public class Sozlash extends Activity {
         });
         l.addView(k2, kartaLp());
 
-        // qo'llanma videosi
-        LinearLayout vk = karta();
-        vk.setBackground(fon(0xFF1B3A63, 14));
-        vk.addView(matn(Til.t("📹 Qanday işlatiladi — qisqa video (1:43)"), 17, MATN, true));
-        vk.addView(matn(Til.t("Örnatiş, yangi harflar, söz takliflari, ovoz, ögiriş va fişkalar"), 14, 0xFF8AB4F8, false));
-        vk.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { videoKorsat(); }
-        });
-        LinearLayout.LayoutParams vlp = kartaLp();
-        vlp.topMargin = dp(14);
-        l.addView(vk, vlp);
-
         // 3-qadam: sinov
         TextView q3 = matn(Til.t("3. Sinab köring"), 17, MATN, true);
         q3.setPadding(0, dp(18), 0, dp(8));
@@ -386,30 +374,6 @@ public class Sozlash extends Activity {
         }, new Runnable() { @Override public void run() { yuza.removeView(t); } });
         android.widget.Toast.makeText(this, Til.t("Tayyor! Endi istalgan joyda yangi alifboda yozing 🎉"),
                 android.widget.Toast.LENGTH_LONG).show();
-    }
-
-    // ======================================================================
-    //  Qo'llanma videosi
-    // ======================================================================
-
-    private void videoKorsat() {
-        final android.widget.VideoView vv = new android.widget.VideoView(this);
-        android.widget.FrameLayout f = new android.widget.FrameLayout(this);
-        f.setBackgroundColor(0xFF000000);
-        android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(-1, -1);
-        lp.gravity = Gravity.CENTER;
-        f.addView(vv, lp);
-        final android.app.Dialog d = new android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
-        d.setContentView(f);
-        android.widget.MediaController mc = new android.widget.MediaController(this);
-        mc.setAnchorView(vv);
-        vv.setMediaController(mc);
-        vv.setVideoURI(android.net.Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.qollanma));
-        vv.setOnCompletionListener(new android.media.MediaPlayer.OnCompletionListener() {
-            @Override public void onCompletion(android.media.MediaPlayer mp) { d.dismiss(); }
-        });
-        d.show();
-        vv.start();
     }
 
     @Override
