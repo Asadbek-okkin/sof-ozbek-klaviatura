@@ -24,8 +24,8 @@ public class Ruxsat extends Activity {
     public void onRequestPermissionsResult(int kod, String[] r, int[] natija) {
         boolean berildi = natija.length > 0 && natija[0] == PackageManager.PERMISSION_GRANTED;
         Toast.makeText(this, berildi
-                ? "Ruxsat berildi. Endi 🎤 ni yana bosing."
-                : "Ovozli yoziş uçun mikrofonga ruxsat kerak.", Toast.LENGTH_LONG).show();
+                ? Til.t("Ruxsat berildi. Endi 🎤 ni yana bosing.")
+                : Til.t("Ovozli yoziş uçun mikrofonga ruxsat kerak."), Toast.LENGTH_LONG).show();
         finish();
     }
 }

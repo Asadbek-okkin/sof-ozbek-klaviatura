@@ -49,6 +49,7 @@ public class KorinishOynasi extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Til.ornat(this);
         Sinxron.xatoUshlagich(this);
         getWindow().setStatusBarColor(FON);
         getWindow().setNavigationBarColor(FON);
@@ -62,8 +63,8 @@ public class KorinishOynasi extends Activity {
         LinearLayout tepa = new LinearLayout(this);
         tepa.setGravity(Gravity.CENTER_VERTICAL);
         tepa.setPadding(dp(18), dp(16), dp(12), dp(10));
-        tepa.addView(matn("🎨 Klaviatura körinişi", 20, MATN, true), new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView qayta = matn("Boşlang'iç", 14, KOK, true);
+        tepa.addView(matn(Til.t("🎨 Klaviatura körinişi"), 20, MATN, true), new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView qayta = matn(Til.t("Boşlang'iç"), 14, KOK, true);
         qayta.setPadding(dp(10), dp(6), dp(6), dp(6));
         qayta.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { tiklash(); }
@@ -94,7 +95,7 @@ public class KorinishOynasi extends Activity {
         sv.addView(l);
         ildiz.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
 
-        bolim(l, "Tayyor mavzular");
+        bolim(l, Til.t("Tayyor mavzular"));
         HorizontalScrollView hs = new HorizontalScrollView(this);
         hs.setHorizontalScrollBarEnabled(false);
         mavzular = new LinearLayout(this);
@@ -102,41 +103,41 @@ public class KorinishOynasi extends Activity {
         l.addView(hs);
         mavzularniChiz();
 
-        bolim(l, "Ranglar");
-        l.addView(rangQatori("Klaviatura foni", Dizayn.FON));
-        l.addView(rangQatori("Harf tugmalari", Dizayn.HARF));
-        l.addView(rangQatori("Maxsus tugmalar (⇧ ⌫ 123)", Dizayn.FUNK));
-        l.addView(rangQatori("Harflar rangi", Dizayn.MATN));
-        l.addView(rangQatori("Ajratilgan rang (↵ va belgilar)", Dizayn.AKSENT));
+        bolim(l, Til.t("Ranglar"));
+        l.addView(rangQatori(Til.t("Klaviatura foni"), Dizayn.FON));
+        l.addView(rangQatori(Til.t("Harf tugmalari"), Dizayn.HARF));
+        l.addView(rangQatori(Til.t("Maxsus tugmalar (⇧ ⌫ 123)"), Dizayn.FUNK));
+        l.addView(rangQatori(Til.t("Harflar rangi"), Dizayn.MATN));
+        l.addView(rangQatori(Til.t("Ajratilgan rang (↵ va belgilar)"), Dizayn.AKSENT));
 
-        bolim(l, "Şrift");
+        bolim(l, Til.t("Şrift"));
         HorizontalScrollView hs2 = new HorizontalScrollView(this);
         hs2.setHorizontalScrollBarEnabled(false);
         shriftlar = new LinearLayout(this);
         hs2.addView(shriftlar);
         l.addView(hs2);
         shriftlarniChiz();
-        l.addView(kalit("Qalin harflar", Dizayn.QALIN, false));
-        l.addView(surgich("Harf kattaligi", Dizayn.OLCHAM, 80, 135, 100, "%"));
+        l.addView(kalit(Til.t("Qalin harflar"), Dizayn.QALIN, false));
+        l.addView(surgich(Til.t("Harf kattaligi"), Dizayn.OLCHAM, 80, 135, 100, "%"));
 
-        bolim(l, "Tugma şakli");
-        l.addView(surgich("Burçak yumaloqligi", Dizayn.BURCHAK, 0, 22, 8, ""));
-        l.addView(surgich("Tugmalar orasidagi masofa", Dizayn.ORALIQ, 0, 8, 3, ""));
-        l.addView(kalit("Tugma soyasi", Dizayn.SOYA, true));
-        l.addView(tanlov("Tugmalar balandligi", new String[]{"Kiçik", "Oddiy", "Katta"}, Sozlamalar.BALANDLIK, 1));
+        bolim(l, Til.t("Tugma şakli"));
+        l.addView(surgich(Til.t("Burçak yumaloqligi"), Dizayn.BURCHAK, 0, 22, 8, ""));
+        l.addView(surgich(Til.t("Tugmalar orasidagi masofa"), Dizayn.ORALIQ, 0, 8, 3, ""));
+        l.addView(kalit(Til.t("Tugma soyasi"), Dizayn.SOYA, true));
+        l.addView(tanlov(Til.t("Tugmalar balandligi"), new String[]{Til.t("Kiçik"), Til.t("Oddiy"), Til.t("Katta")}, Sozlamalar.BALANDLIK, 1));
 
-        bolim(l, "Fon rasmi");
+        bolim(l, Til.t("Fon rasmi"));
         LinearLayout rq = new LinearLayout(this);
-        TextView tanla = tugma("🖼 Rasm tanlaş");
+        TextView tanla = tugma(Til.t("🖼 Rasm tanlaş"));
         tanla.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT);
                 i.setType("image/*");
-                try { startActivityForResult(Intent.createChooser(i, "Fon rasmini tanlang"), RASM); } catch (Exception ignored) { }
+                try { startActivityForResult(Intent.createChooser(i, Til.t("Fon rasmini tanlang")), RASM); } catch (Exception ignored) { }
             }
         });
         rq.addView(tanla, new LinearLayout.LayoutParams(0, dp(48), 1f));
-        TextView ol = tugma("✕ Olib taşlaş");
+        TextView ol = tugma(Til.t("✕ Olib taşlaş"));
         ol.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 sp.edit().putBoolean(Dizayn.RASM, false).putLong("ozgardi", System.currentTimeMillis()).apply();
@@ -148,7 +149,7 @@ public class KorinishOynasi extends Activity {
         olp.leftMargin = dp(10);
         rq.addView(ol, olp);
         l.addView(rq);
-        l.addView(surgich("Tugmalar ko'rinişi (fon rasmi bilan)", Dizayn.SHAFFOF, 20, 100, 75, "%"));
+        l.addView(surgich(Til.t("Tugmalar ko'rinişi (fon rasmi bilan)"), Dizayn.SHAFFOF, 20, 100, 75, "%"));
 
         setContentView(ildiz);
     }
@@ -166,8 +167,8 @@ public class KorinishOynasi extends Activity {
     }
 
     private void tiklash() {
-        new AlertDialog.Builder(this).setMessage("Hamma köriniş sozlamalari boşlang'iç holatga qaytsinmi?")
-                .setPositiveButton("Ha", new android.content.DialogInterface.OnClickListener() {
+        new AlertDialog.Builder(this).setMessage(Til.t("Hamma köriniş sozlamalari boşlang'iç holatga qaytsinmi?"))
+                .setPositiveButton(Til.t("Ha"), new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int w) {
                         SharedPreferences.Editor e = sp.edit();
                         for (String k : new String[]{Dizayn.FON, Dizayn.HARF, Dizayn.FUNK, Dizayn.MATN, Dizayn.AKSENT,
@@ -177,7 +178,7 @@ public class KorinishOynasi extends Activity {
                         Dizayn.rasmFayl(KorinishOynasi.this).delete();
                         recreate();
                     }
-                }).setNegativeButton("Yöq", null).show();
+                }).setNegativeButton(Til.t("Yöq"), null).show();
     }
 
     @Override
@@ -206,7 +207,7 @@ public class KorinishOynasi extends Activity {
             sp.edit().putBoolean(Dizayn.RASM, true).apply();
             yangila();
         } catch (Exception e) {
-            Toast.makeText(this, "Rasmni oçib bölmadi", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, Til.t("Rasmni oçib bölmadi"), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -250,7 +251,7 @@ public class KorinishOynasi extends Activity {
             q.setOrientation(LinearLayout.VERTICAL);
             q.setGravity(Gravity.CENTER_HORIZONTAL);
             q.addView(n, new LinearLayout.LayoutParams(dp(92), dp(56)));
-            TextView t = matn(Dizayn.MAVZU_NOM[i], 12, tanlangan ? KOK : KULRANG, tanlangan);
+            TextView t = matn(Til.t(Dizayn.MAVZU_NOM[i]), 12, tanlangan ? KOK : KULRANG, tanlangan);
             t.setGravity(Gravity.CENTER);
             t.setMaxLines(2);
             q.addView(t, new LinearLayout.LayoutParams(dp(92), -2));
@@ -328,22 +329,22 @@ public class KorinishOynasi extends Activity {
         }
         u.addView(g);
         final EditText hex = new EditText(this);
-        hex.setHint("yoki rang kodi, masalan #1E88E5");
+        hex.setHint(Til.t("yoki rang kodi, masalan #1E88E5"));
         hex.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         u.addView(hex);
         dl[0] = new AlertDialog.Builder(this).setTitle(nom).setView(u)
-                .setPositiveButton("Kod bilan qöyiş", new android.content.DialogInterface.OnClickListener() {
+                .setPositiveButton(Til.t("Kod bilan qöyiş"), new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int w) {
                         try {
                             String s = hex.getText().toString().trim();
                             if (!s.startsWith("#")) s = "#" + s;
                             qoyRang(kalit, Color.parseColor(s) | 0xFF000000, keyin);
                         } catch (Exception e) {
-                            Toast.makeText(KorinishOynasi.this, "Rang kodi notöğri", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(KorinishOynasi.this, Til.t("Rang kodi notöğri"), Toast.LENGTH_SHORT).show();
                         }
                     }
                 })
-                .setNeutralButton("Mavzudagi rang", new android.content.DialogInterface.OnClickListener() {
+                .setNeutralButton(Til.t("Mavzudagi rang"), new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int w) {
                         sp.edit().remove(kalit).apply();
                         yangila();
@@ -351,7 +352,7 @@ public class KorinishOynasi extends Activity {
                         mavzularniChiz();
                     }
                 })
-                .setNegativeButton("Bekor", null).show();
+                .setNegativeButton(Til.t("Bekor"), null).show();
     }
 
     private void qoyRang(String kalit, int r, Runnable keyin) {
@@ -382,7 +383,7 @@ public class KorinishOynasi extends Activity {
             a.setTypeface(Dizayn.shrift(this, kod));
             a.setGravity(Gravity.CENTER);
             k.addView(a);
-            TextView n = matn(Dizayn.SHRIFT_NOM[i], 12, tanlangan ? KOK : KULRANG, false);
+            TextView n = matn(Til.t(Dizayn.SHRIFT_NOM[i]), 12, tanlangan ? KOK : KULRANG, false);
             n.setGravity(Gravity.CENTER);
             k.addView(n);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(120), dp(82));

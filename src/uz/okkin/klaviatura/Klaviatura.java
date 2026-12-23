@@ -77,6 +77,7 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
     public void onCreate() {
         super.onCreate();
         Sinxron.xatoUshlagich(this);
+        Til.ornat(this);
         lugat = Lugat.ol(this);
         Sinxron.qoshimchaniYukla(this);
         ovoz = new Ovoz(this, this);
@@ -157,6 +158,7 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
     @Override
     public void onStartInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
+        Til.ornat(this);
         if (kv == null) return;
         if (KlaviaturaView.mavzu(this) || Sozlamalar.ozgardi(this) != sozlamaVaqti) {
             setInputView(onCreateInputView());
@@ -199,8 +201,8 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
                 long oxirgi = Yangilash.sp(Klaviatura.this).getLong("aytildi", 0);
                 if (System.currentTimeMillis() - oxirgi < 24 * 60 * 60 * 1000L) return;
                 Yangilash.sp(Klaviatura.this).edit().putLong("aytildi", System.currentTimeMillis()).apply();
-                xabar("🆕 Yangi versiya " + Yangilash.yangiNom(Klaviatura.this)
-                        + " — yaşil ⬇ tugmani bosing", 5000);
+                xabar(Til.t("🆕 Yangi versiya ") + Yangilash.yangiNom(Klaviatura.this)
+                        + Til.t(" — yaşil ⬇ tugmani bosing"), 5000);
             }
         });
     }
@@ -689,7 +691,7 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
             case Asboblar.AI: // ✨ AI yozuvchi: nima qilishni tanlash satri
                 aiTanlov = true;
                 h.removeCallbacks(xabarYop);
-                if (ab != null) ab.tilTanlov(AI_YORLIQ, -1);
+                if (ab != null) ab.tilTanlov(Til.t(AI_YORLIQ), -1);
                 break;
             case Asboblar.TARJIMA: { // 🎤 bosib turildi - til tanlash satri
                 aiTanlov = false;
@@ -697,12 +699,12 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
                 int i = 0;
                 for (int j = 0; j < TARJIMA_REJIMLARI.length; j++) if (TARJIMA_REJIMLARI[j].equals(joriy)) i = j;
                 h.removeCallbacks(xabarYop);
-                if (ab != null) ab.tilTanlov(TARJIMA_TANLOV, i);
+                if (ab != null) ab.tilTanlov(Til.t(TARJIMA_TANLOV), i);
                 break;
             }
             case Asboblar.YANGI: {
                 // yangi versiyani yuklab o'rnatish (o'rnatish oynasini faqat ilova oynasi ocha oladi)
-                xabar("⬇ Yangi versiya yuklanmoqda...", 2500);
+                xabar(Til.t("⬇ Yangi versiya yuklanmoqda..."), 2500);
                 Intent i = new Intent(this, Sozlash.class);
                 i.putExtra("yangila", true);
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -721,18 +723,18 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
         CharSequence tanlangan = ic.getSelectedText(0);
         if (tanlangan != null && tanlangan.length() > 0) {
             ic.commitText(Ogir.yangiga(tanlangan), 1);
-            xabar("✅ Belgilangan matn yangi alifboga ögirildi", 1800);
+            xabar(Til.t("✅ Belgilangan matn yangi alifboga ögirildi"), 1800);
             return;
         }
         ExtractedText et = ic.getExtractedText(new ExtractedTextRequest(), 0);
         if (et == null || et.text == null || et.text.length() == 0) {
-            xabar("Ögiriş uçun matn yöq. Kirill yoki eski lotinda yozilgan matnni qöying.", 2500);
+            xabar(Til.t("Ögiriş uçun matn yöq. Kirill yoki eski lotinda yozilgan matnni qöying."), 2500);
             return;
         }
         String eski = et.text.toString();
         String yangi = Ogir.yangiga(eski);
         if (yangi.equals(eski)) {
-            xabar("✅ Matn allaqaçon yangi alifboda", 1800);
+            xabar(Til.t("✅ Matn allaqaçon yangi alifboda"), 1800);
             return;
         }
         int bosh = et.startOffset;
@@ -740,7 +742,7 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
         ic.setSelection(bosh, bosh + eski.length());
         ic.commitText(yangi, 1);
         ic.endBatchEdit();
-        xabar("✅ Matn yangi alifboga ögirildi", 1800);
+        xabar(Til.t("✅ Matn yangi alifboga ögirildi"), 1800);
     }
 
     // ======================================================================
@@ -815,7 +817,7 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
         } else {
             ExtractedText et = ic.getExtractedText(new ExtractedTextRequest(), 0);
             if (et == null || et.text == null || et.text.toString().trim().isEmpty()) {
-                xabar("✨ Avval matn yozing yoki belgilang", 2200);
+                xabar(Til.t("✨ Avval matn yozing yoki belgilang"), 2200);
                 return;
             }
             matn = et.text.toString();
@@ -823,7 +825,7 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
         }
         final String asl = matn;
         h.removeCallbacks(xabarYop);
-        if (ab != null) ab.xabar("✨ " + AI_YORLIQ[i] + "...", false);
+        if (ab != null) ab.xabar("✨ " + Til.t(AI_YORLIQ[i]) + "...", false);
         new Thread(new Runnable() {
             @Override public void run() {
                 String natija = null, xato = null;
@@ -852,23 +854,23 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
                     u.disconnect();
                     org.json.JSONObject j = new org.json.JSONObject(out.toString("UTF-8"));
                     if (kod == 200) { natija = j.optString("matn", ""); qoldi = j.optInt("qoldi", -1); }
-                    else if (kod == 429) xato = "Bugungi bepul çegara tugadi (" + j.optInt("chegara", 30) + " ta). Ertaga yana!";
-                    else xato = "AI javob bermadi, qayta urinib köring";
+                    else if (kod == 429) xato = Til.t("Bugungi bepul çegara tugadi (") + j.optInt("chegara", 30) + Til.t(" ta). Ertaga yana!");
+                    else xato = Til.t("AI javob bermadi, qayta urinib köring");
                 } catch (Exception e) {
-                    xato = "Internet yöq yoki server javob bermadi";
+                    xato = Til.t("Internet yöq yoki server javob bermadi");
                 }
                 final String nt = natija, xt = xato;
                 final int ql = qoldi;
                 h.post(new Runnable() {
                     @Override public void run() {
-                        if (nt == null || nt.isEmpty()) { xabar("✨ " + (xt == null ? "Bo'sh javob keldi" : xt), 3000); return; }
+                        if (nt == null || nt.isEmpty()) { xabar("✨ " + (xt == null ? Til.t("Bo'sh javob keldi") : xt), 3000); return; }
                         InputConnection c2 = getCurrentInputConnection();
                         if (c2 == null) return;
                         c2.beginBatchEdit();
                         if (!belgi) c2.setSelection(bosh, bosh + asl.length());
                         c2.commitText(nt, 1);
                         c2.endBatchEdit();
-                        xabar("✅ " + AI_YORLIQ[i] + (ql >= 0 && ql <= 5 ? "  · bugun yana " + ql + " ta bepul" : ""), 2200);
+                        xabar("✅ " + Til.t(AI_YORLIQ[i]) + (ql >= 0 && ql <= 5 ? Til.t("  · bugun yana ") + ql + Til.t(" ta bepul") : ""), 2200);
                     }
                 });
             }
@@ -881,7 +883,7 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
         if (i < 0 || i >= TARJIMA_REJIMLARI.length) return;
         Sozlamalar.s(this, TARJIMA_KALIT, TARJIMA_REJIMLARI[i]);
         if (ab != null) ab.tarjima(tarjimaYorliq());
-        xabar(TARJIMA_IZOH[i] + " — endi 🎤 ni bosing", 2500);
+        xabar(Til.t(TARJIMA_IZOH[i]) + Til.t(" — endi 🎤 ni bosing"), 2500);
     }
 
     // ---------- 💬 tarjima boti: istalgan dasturda gapirasiz -> tarjima shu yerga yoziladi, ovozi botga keladi ----------
@@ -911,7 +913,7 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
         final android.content.SharedPreferences sp = Sinxron.sp(this);
         if (sp.getBoolean("bot_ulangan", false)) { botYozishniBoshla(); return; }
         // birinchi marta: yozishdan OLDIN ulanganini tekshiramiz - ulanmagan bo'lsa gapirish behuda ketmasin
-        if (ab != null) ab.xabar("💬 Tekşirilmoqda...", false);
+        if (ab != null) ab.xabar(Til.t("💬 Tekşirilmoqda..."), false);
         final String q = Sinxron.qurilma(this);
         new Thread(new Runnable() {
             @Override public void run() {
@@ -949,13 +951,13 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
 
     private void botYozishniBoshla() {
         String tr = tarjimaRejimi();
-        if (!botYozuvchi.boshla("uz", null, tr.isEmpty() ? null : tr)) xabar("💬 Mikrofonni oçib bölmadi", 2500);
+        if (!botYozuvchi.boshla("uz", null, tr.isEmpty() ? null : tr)) xabar(Til.t("💬 Mikrofonni oçib bölmadi"), 2500);
     }
 
     /** Bir marta: Telegram'da botni ochib START - keyin hech qachon so'ralmaydi. */
     private void botniUlash(String havola) {
         Sinxron.sp(this).edit().putBoolean("bot_ulangan", false).apply();
-        xabar("💬 Bir marta ulang: Telegram'da START ni bosing, keyin 💬 ni qayta bosing", 4000);
+        xabar(Til.t("💬 Bir marta ulang: Telegram'da START ni bosing, keyin 💬 ni qayta bosing"), 4000);
         if (havola != null && !havola.isEmpty()) {
             Intent i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(havola));
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -969,16 +971,16 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
             if (o.optBoolean("ulanmagan")) { botniUlash(o.optString("havola", "")); return; }
             Sinxron.sp(this).edit().putBoolean("bot_ulangan", true).apply();
             String m = o.optString("matn", "");
-            if (m.isEmpty()) { xabar("💬 Hech narsa eşitilmadi", 2500); return; }
+            if (m.isEmpty()) { xabar(Til.t("💬 Hech narsa eşitilmadi"), 2500); return; }
             InputConnection ic = getCurrentInputConnection();
             if (ic != null) {
                 CharSequence oldin = ic.getTextBeforeCursor(1, 0);
                 boolean boshida = oldin == null || oldin.length() == 0 || Character.isWhitespace(oldin.charAt(0));
                 ic.commitText((boshida ? "" : " ") + m, 1);
             }
-            xabar("📨 Tarjima yozildi, ovozli xabari botga yuborildi", 2500);
+            xabar(Til.t("📨 Tarjima yozildi, ovozli xabari botga yuborildi"), 2500);
         } catch (Exception e) {
-            xabar("💬 Tarjima qilib bölmadi", 2500);
+            xabar(Til.t("💬 Tarjima qilib bölmadi"), 2500);
         }
     }
 
@@ -1010,7 +1012,7 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
         String t = til() == Tartib.EN ? "en" : til() == Tartib.RU ? "ru" : "uz";
         String tr = tarjimaRejimi();
         if (!tr.isEmpty()) { // tarjimani faqat server qiladi - telefon xizmatiga o'tilmaydi
-            if (!yozuvchi.boshla(t, null, tr)) xabar("🎤 Mikrofonni oçib bölmadi", 2500);
+            if (!yozuvchi.boshla(t, null, tr)) xabar(Til.t("🎤 Mikrofonni oçib bölmadi"), 2500);
             return;
         }
         if (!yozuvchi.boshla(t, zaxira, null)) telefonOvozi();
@@ -1018,10 +1020,14 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
 
     private void telefonOvozi() {
         if (!Ovoz.mavjud(this)) {
-            xabar("Ovozni tanib bölmadi: internetni tekşiring", 3000);
+            xabar(Til.t("Ovozni tanib bölmadi: internetni tekşiring"), 3000);
             return;
         }
         ovoz.boshla(ovozTili());
+    }
+
+    private static boolean holatmi(String s) {
+        return s.startsWith("🎤") || s.startsWith("🌐") || s.startsWith("⏳") || s.startsWith("💬");
     }
 
     private String ovozMatni(String s) {
@@ -1037,7 +1043,7 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
     @Override
     public void ovozHolat(String matn) {
         h.removeCallbacks(xabarYop);
-        if (ab != null) ab.xabar(ovozMatni(matn), true);
+        if (ab != null) ab.xabar(holatmi(matn) ? matn : ovozMatni(matn), true); // holat yozuvi (🎤/⏳) ilova tilida qoladi
     }
 
     @Override
@@ -1065,7 +1071,7 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
         if (botYozuvchi != null) botYozuvchi.bekor();
         if (yozuvchi != null) yozuvchi.bekor();
         if (ovoz != null && ovoz.ishlayaptimi()) ovoz.toxtat();
-        xabar("🗑 Ovoz bekor qilindi", 1500);
+        xabar(Til.t("🗑 Ovoz bekor qilindi"), 1500);
     }
 
     @Override

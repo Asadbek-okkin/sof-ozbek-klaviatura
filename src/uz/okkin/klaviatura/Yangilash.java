@@ -195,7 +195,7 @@ final class Yangilash {
             sp(ac).edit().putLong("eslatildi", System.currentTimeMillis()).apply();
             NotificationManager nm = (NotificationManager) ac.getSystemService(Context.NOTIFICATION_SERVICE);
             if (Build.VERSION.SDK_INT >= 26)
-                nm.createNotificationChannel(new NotificationChannel("yangilash", "Yangi versiya", NotificationManager.IMPORTANCE_LOW));
+                nm.createNotificationChannel(new NotificationChannel("yangilash", Til.t("Yangi versiya"), NotificationManager.IMPORTANCE_LOW));
             Intent i = new Intent(ac, Sozlash.class);
             i.putExtra("yangila", true);
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -203,8 +203,8 @@ final class Yangilash {
                     PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
             Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(ac, "yangilash") : new Notification.Builder(ac);
             b.setSmallIcon(android.R.drawable.stat_sys_download_done)
-                    .setContentTitle("Sof Özbek klaviatura: yangi versiya " + yangiNom(ac))
-                    .setContentText("Bosing - yangilaş (bir marta bosiş yetarli)")
+                    .setContentTitle(Til.t("Sof Özbek klaviatura: yangi versiya ") + yangiNom(ac))
+                    .setContentText(Til.t("Bosing - yangilaş (bir marta bosiş yetarli)"))
                     .setContentIntent(pi).setAutoCancel(true);
             nm.notify(15, b.build());
         } catch (Exception ignored) { }
@@ -225,17 +225,17 @@ final class Yangilash {
         // himoya: yangilanish faqat rasmiy GitHub relizidan olinadi (server buzilsa ham boshqa joyga yo'naltirib bo'lmaydi);
         // Android o'zi ham APK imzosi eski ilovaniki bilan bir xilligini tekshiradi
         if (!ishonchli(url)) {
-            Toast.makeText(a, "Yangilanish manzili ishonçsiz — bekor qilindi", Toast.LENGTH_LONG).show();
+            Toast.makeText(a, Til.t("Yangilanish manzili ishonçsiz — bekor qilindi"), Toast.LENGTH_LONG).show();
             return;
         }
         if (Build.VERSION.SDK_INT >= 26 && !a.getPackageManager().canRequestPackageInstalls()) {
             // ruxsat berib qaytganda o'rnatish o'zi davom etadi (Sozlash.onResume -> ruxsatKutilganmi)
             new android.app.AlertDialog.Builder(a)
-                    .setTitle("Bir marta ruxsat kerak")
-                    .setMessage("Yangi versiyani örnatiş uçun Android ruxsat söraydi.\n\n"
+                    .setTitle(Til.t("Bir marta ruxsat kerak"))
+                    .setMessage(Til.t("Yangi versiyani örnatiş uçun Android ruxsat söraydi.\n\n"
                             + "Keyingi oynada «Sof Özbek klaviatura» ustidagi «Bu manbadan ruxsat berilsin» "
-                            + "tugmasini yoqing, keyin ortga qayting — örnatiş özi davom etadi.")
-                    .setPositiveButton("Davom etiş", new android.content.DialogInterface.OnClickListener() {
+                            + "tugmasini yoqing, keyin ortga qayting — örnatiş özi davom etadi."))
+                    .setPositiveButton(Til.t("Davom etiş"), new android.content.DialogInterface.OnClickListener() {
                         @Override public void onClick(android.content.DialogInterface d, int w) {
                             sp(a).edit().putBoolean("ruxsat_kutilmoqda", true).apply();
                             try {
@@ -246,7 +246,7 @@ final class Yangilash {
                             }
                         }
                     })
-                    .setNegativeButton("Keyinroq", null)
+                    .setNegativeButton(Til.t("Keyinroq"), null)
                     .show();
             return;
         }
@@ -262,14 +262,14 @@ final class Yangilash {
             r.setDestinationInExternalFilesDir(a, Environment.DIRECTORY_DOWNLOADS,
                     "SofOzbekKlaviatura-" + System.currentTimeMillis() + ".apk");
             final long id = dm.enqueue(r);
-            Toast.makeText(a, "Yuklanmoqda...", Toast.LENGTH_SHORT).show();
+            Toast.makeText(a, Til.t("Yuklanmoqda..."), Toast.LENGTH_SHORT).show();
             BroadcastReceiver br = new BroadcastReceiver() {
                 @Override public void onReceive(Context c, Intent i) {
                     if (i.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1) != id) return;
                     try { c.unregisterReceiver(this); } catch (Exception ignored) { }
                     Uri apk = dm.getUriForDownloadedFile(id);
                     if (apk == null) {
-                        Toast.makeText(c, "Yuklab bölmadi. Internetni tekşirib qayta urinib köring.", Toast.LENGTH_LONG).show();
+                        Toast.makeText(c, Til.t("Yuklab bölmadi. Internetni tekşirib qayta urinib köring."), Toast.LENGTH_LONG).show();
                         return;
                     }
                     Intent o = new Intent(Intent.ACTION_VIEW);

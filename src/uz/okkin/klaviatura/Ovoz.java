@@ -46,7 +46,7 @@ final class Ovoz implements RecognitionListener {
         i.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, c.getPackageName());
         i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2000);
         ishlayapti = true;
-        t.ovozHolat("🎤 Gapiring...");
+        t.ovozHolat(Til.t("🎤 Gapiring..."));
         sr.startListening(i);
     }
 
@@ -69,11 +69,11 @@ final class Ovoz implements RecognitionListener {
         return r == null || r.isEmpty() ? null : r.get(0);
     }
 
-    @Override public void onReadyForSpeech(Bundle params) { t.ovozHolat("🎤 Gapiring..."); }
+    @Override public void onReadyForSpeech(Bundle params) { t.ovozHolat(Til.t("🎤 Gapiring...")); }
     @Override public void onBeginningOfSpeech() { }
     @Override public void onRmsChanged(float rmsdB) { }
     @Override public void onBufferReceived(byte[] buffer) { }
-    @Override public void onEndOfSpeech() { t.ovozHolat("⏳ Tanilmoqda..."); }
+    @Override public void onEndOfSpeech() { t.ovozHolat(Til.t("⏳ Tanilmoqda...")); }
     @Override public void onEvent(int eventType, Bundle params) { }
 
     @Override
@@ -87,7 +87,7 @@ final class Ovoz implements RecognitionListener {
         ishlayapti = false;
         String s = birinchi(b);
         toxtat();
-        if (s == null || s.isEmpty()) t.ovozXato("Hech narsa eşitilmadi");
+        if (s == null || s.isEmpty()) t.ovozXato(Til.t("Hech narsa eşitilmadi"));
         else t.ovozNatija(s);
     }
 
@@ -98,12 +98,12 @@ final class Ovoz implements RecognitionListener {
         String s;
         switch (kod) {
             case SpeechRecognizer.ERROR_NO_MATCH:
-            case SpeechRecognizer.ERROR_SPEECH_TIMEOUT: s = "Hech narsa eşitilmadi"; break;
+            case SpeechRecognizer.ERROR_SPEECH_TIMEOUT: s = Til.t("Hech narsa eşitilmadi"); break;
             case SpeechRecognizer.ERROR_NETWORK:
-            case SpeechRecognizer.ERROR_NETWORK_TIMEOUT: s = "Internet yöq — ovozni tanib bölmadi"; break;
-            case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS: s = "Mikrofonga ruxsat kerak"; break;
-            case SpeechRecognizer.ERROR_RECOGNIZER_BUSY: s = "Ovoz xizmati band, qayta urinib köring"; break;
-            default: s = "Ovozni tanib bölmadi (" + kod + ")"; break;
+            case SpeechRecognizer.ERROR_NETWORK_TIMEOUT: s = Til.t("Internet yöq — ovozni tanib bölmadi"); break;
+            case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS: s = Til.t("Mikrofonga ruxsat kerak"); break;
+            case SpeechRecognizer.ERROR_RECOGNIZER_BUSY: s = Til.t("Ovoz xizmati band, qayta urinib köring"); break;
+            default: s = Til.t("Ovozni tanib bölmadi (") + kod + ")"; break;
         }
         t.ovozXato(s);
     }

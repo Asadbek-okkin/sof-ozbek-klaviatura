@@ -38,15 +38,15 @@ final class TahrirPanel extends LinearLayout {
         setPadding((int) (4 * d), (int) (4 * d), (int) (4 * d), (int) (4 * d));
 
         LinearLayout q1 = qator();
-        q1.addView(tugma("⇤ Boş", BOSH, false), lp(1));
+        q1.addView(tugma(Til.t("⇤ Boş"), BOSH, false), lp(1));
         q1.addView(tugma("↑", TEPA, true), lp(1));
-        q1.addView(tugma("Oxir ⇥", OXIR, false), lp(1));
-        q1.addView(tugma("Hammasi", HAMMASI, false), lp(1));
+        q1.addView(tugma(Til.t("Oxir ⇥"), OXIR, false), lp(1));
+        q1.addView(tugma(Til.t("Hammasi"), HAMMASI, false), lp(1));
         addView(q1, qlp());
 
         LinearLayout q2 = qator();
         q2.addView(tugma("←", CHAP, true), lp(1));
-        belgiTugma = tugma("Belgilaş", 0, false);
+        belgiTugma = tugma(Til.t("Belgilaş"), 0, false);
         belgiTugma.setOnClickListener(new OnClickListener() {
             @Override public void onClick(View v) {
                 belgilash = !belgilash;
@@ -55,14 +55,14 @@ final class TahrirPanel extends LinearLayout {
         });
         q2.addView(belgiTugma, lp(1));
         q2.addView(tugma("→", ONG, true), lp(1));
-        q2.addView(tugma("Nusxa", NUSXA, false), lp(1));
+        q2.addView(tugma(Til.t("Nusxa"), NUSXA, false), lp(1));
         addView(q2, qlp());
 
         LinearLayout q3 = qator();
         q3.addView(bosh(), lp(1));
         q3.addView(tugma("↓", PAST, true), lp(1));
         q3.addView(bosh(), lp(1));
-        q3.addView(tugma("Kesiş", KESISH, false), lp(1));
+        q3.addView(tugma(Til.t("Kesiş"), KESISH, false), lp(1));
         addView(q3, qlp());
 
         LinearLayout q4 = qator();
@@ -71,7 +71,7 @@ final class TahrirPanel extends LinearLayout {
             @Override public void onClick(View v) { belgilash = false; belgiYangila(); TahrirPanel.this.t.harflarga(); }
         });
         q4.addView(abc, lp(1));
-        q4.addView(tugma("Qöyiş", QOYISH, false), lp(2));
+        q4.addView(tugma(Til.t("Qöyiş"), QOYISH, false), lp(2));
         TextView ochir = tugma("⌫", 0, false);
         ochir.setOnClickListener(new OnClickListener() {
             @Override public void onClick(View v) { TahrirPanel.this.t.ochir(); }

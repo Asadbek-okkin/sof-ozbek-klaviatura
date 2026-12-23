@@ -41,6 +41,7 @@ public class Sozlash extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         Sinxron.xatoUshlagich(this);
+        Til.ornat(this);
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED
                 && !Yangilash.sp(this).getBoolean("bildSorandi", false)) {
             Yangilash.sp(this).edit().putBoolean("bildSorandi", true).apply();
@@ -67,7 +68,7 @@ public class Sozlash extends Activity {
         nomlar.setOrientation(LinearLayout.VERTICAL);
         nomlar.setPadding(dp(14), 0, 0, 0);
         nomlar.addView(matn("Sof Özbek klaviatura", 22, MATN, true));
-        nomlar.addView(matn("Yangi lotin alifbosi uçun • v" + versiya(), 14, KULRANG, false));
+        nomlar.addView(matn(Til.t("Yangi lotin alifbosi uçun • v") + versiya(), 14, KULRANG, false));
         bosh.addView(nomlar);
         l.addView(bosh);
 
@@ -76,7 +77,7 @@ public class Sozlash extends Activity {
         yangiKarta.setBackground(fon(0xFF1B3A63, 14));
         yangiMatn = matn("", 16, MATN, true);
         yangiKarta.addView(yangiMatn);
-        yangiKarta.addView(matn("Bosing — yuklab olinadi va örnatiladi", 14, 0xFF8AB4F8, false));
+        yangiKarta.addView(matn(Til.t("Bosing — yuklab olinadi va örnatiladi"), 14, 0xFF8AB4F8, false));
         yangiKarta.setVisibility(View.GONE);
         yangiKarta.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { Yangilash.ornat(Sozlash.this); }
@@ -85,17 +86,17 @@ public class Sozlash extends Activity {
         ylp.topMargin = dp(16);
         l.addView(yangiKarta, ylp);
 
-        TextView izoh = matn("Ö Ş Ç Ğ harflari alohida tugmada, söz takliflari va tuzatiş, "
+        TextView izoh = matn(Til.t("Ö Ş Ç Ğ harflari alohida tugmada, söz takliflari va tuzatiş, "
                 + "ovozli yoziş, eski yozuvni yangisiga ögiriş, bufer, smayliklar. "
                 + "Klaviaturada yozgan matningiz hech qayerga yuborilmaydi. Internet faqat: yangi versiyani tekşiriş, "
                 + "🎤 ovozli yoziş va 🌐/💬 tarjima (ovoz tanib, tarjima qilinadi va saqlanmaydi), hamda «Luğatni boyitişga "
-                + "yordam» yoqilgan bölsa — luğatda yöq alohida sözlar (gap emas) uçun işlatiladi.", 15, KULRANG, false);
+                + "yordam» yoqilgan bölsa — luğatda yöq alohida sözlar (gap emas) uçun işlatiladi."), 15, KULRANG, false);
         izoh.setPadding(0, dp(18), 0, dp(10));
         l.addView(izoh);
 
         // 1-qadam
         k1 = karta();
-        qadam1 = matn("1. Klaviaturani yoqiş", 17, MATN, true);
+        qadam1 = matn(Til.t("1. Klaviaturani yoqiş"), 17, MATN, true);
         holat1 = matn("", 14, KULRANG, false);
         k1.addView(qadam1);
         k1.addView(holat1);
@@ -108,7 +109,7 @@ public class Sozlash extends Activity {
 
         // 2-qadam
         k2 = karta();
-        qadam2 = matn("2. Asosiy klaviatura qiliş", 17, MATN, true);
+        qadam2 = matn(Til.t("2. Asosiy klaviatura qiliş"), 17, MATN, true);
         holat2 = matn("", 14, KULRANG, false);
         k2.addView(qadam2);
         k2.addView(holat2);
@@ -123,8 +124,8 @@ public class Sozlash extends Activity {
         // qo'llanma videosi
         LinearLayout vk = karta();
         vk.setBackground(fon(0xFF1B3A63, 14));
-        vk.addView(matn("📹 Qanday işlatiladi — qisqa video (1:43)", 17, MATN, true));
-        vk.addView(matn("Örnatiş, yangi harflar, söz takliflari, ovoz, ögiriş va fişkalar", 14, 0xFF8AB4F8, false));
+        vk.addView(matn(Til.t("📹 Qanday işlatiladi — qisqa video (1:43)"), 17, MATN, true));
+        vk.addView(matn(Til.t("Örnatiş, yangi harflar, söz takliflari, ovoz, ögiriş va fişkalar"), 14, 0xFF8AB4F8, false));
         vk.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { videoKorsat(); }
         });
@@ -133,11 +134,11 @@ public class Sozlash extends Activity {
         l.addView(vk, vlp);
 
         // 3-qadam: sinov
-        TextView q3 = matn("3. Sinab köring", 17, MATN, true);
+        TextView q3 = matn(Til.t("3. Sinab köring"), 17, MATN, true);
         q3.setPadding(0, dp(18), 0, dp(8));
         l.addView(q3);
         EditText sinov = new EditText(this);
-        sinov.setHint("Bu yerga yozing...");
+        sinov.setHint(Til.t("Bu yerga yozing..."));
         sinov.setHintTextColor(KULRANG);
         sinov.setTextColor(MATN);
         sinov.setMinLines(3);
@@ -148,8 +149,8 @@ public class Sozlash extends Activity {
 
         // ---------- fikr ----------
         LinearLayout fk = karta();
-        fk.addView(matn("💬 Fikr yoki taklif yuboriş", 17, MATN, true));
-        fk.addView(matn("Nima yoqdi, nima yetişmayapti — yozing. Keyingi versiyalar şu fikrlar asosida çiqadi.", 14, KULRANG, false));
+        fk.addView(matn(Til.t("💬 Fikr yoki taklif yuboriş"), 17, MATN, true));
+        fk.addView(matn(Til.t("Nima yoqdi, nima yetişmayapti — yozing. Keyingi versiyalar şu fikrlar asosida çiqadi."), 14, KULRANG, false));
         fk.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { fikrOynasi(); }
         });
@@ -157,74 +158,87 @@ public class Sozlash extends Activity {
         flp.topMargin = dp(18);
         l.addView(fk, flp);
         LinearLayout ak = karta();
-        ak.addView(matn("✈️ Adminga Telegramda yoziş", 17, MATN, true));
-        ak.addView(matn("Savol, taklif yoki muammo bölsa — töğridan-töğri yozing", 14, KULRANG, false));
+        ak.addView(matn(Til.t("✈️ Adminga Telegramda yoziş"), 17, MATN, true));
+        ak.addView(matn(Til.t("Savol, taklif yoki muammo bölsa — töğridan-töğri yozing"), 14, KULRANG, false));
         ak.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { admingaYoz(); }
         });
         l.addView(ak, kartaLp());
 
         // ---------- sozlamalar ----------
-        TextView sar = matn("Sozlamalar", 17, MATN, true);
+        TextView sar = matn(Til.t("Sozlamalar"), 17, MATN, true);
         sar.setPadding(0, dp(24), 0, dp(4));
         l.addView(sar);
         final Context c = this;
+        // 🌐 ilova tili: telefon tiliga qarab (avto) yoki qo'lda
+        l.addView(tanlov("🌐 " + Til.t("Ilova tili"), Til.t(Til.NOMLAR), new Ol() {
+            @Override public int ol() {
+                int i = java.util.Arrays.asList(Til.KODLAR).indexOf(Til.tanlangan(c));
+                return i < 0 ? 0 : i;
+            }
+            @Override public void qoy(int i) {
+                if (Til.KODLAR[i].equals(Til.tanlangan(c))) return;
+                Til.tanla(c, Til.KODLAR[i]);
+                // oyna yopilgach qayta chiziladi (dialog ochiq turganda emas)
+                new android.os.Handler().postDelayed(new Runnable() { @Override public void run() { recreate(); } }, 150);
+            }
+        }));
         LinearLayout dk = karta();
         dk.setBackground(fon(0xFF26364D, 14));
-        dk.addView(matn("🎨 Klaviatura körinişi", 17, MATN, true));
-        dk.addView(matn("Mavzu, ranglar, şrift, harf kattaligi, tugma şakli va fon rasmi — jonli körib turib", 14, 0xFF8AB4F8, false));
+        dk.addView(matn(Til.t("🎨 Klaviatura körinişi"), 17, MATN, true));
+        dk.addView(matn(Til.t("Mavzu, ranglar, şrift, harf kattaligi, tugma şakli va fon rasmi — jonli körib turib"), 14, 0xFF8AB4F8, false));
         dk.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { startActivity(new Intent(Sozlash.this, KorinishOynasi.class)); }
         });
         l.addView(dk, kartaLp());
-        l.addView(tanlov("Tugmalar balandligi", new String[]{"Kiçik", "Oddiy", "Katta"}, new Ol() {
+        l.addView(tanlov(Til.t("Tugmalar balandligi"), new String[]{Til.t("Kiçik"), Til.t("Oddiy"), Til.t("Katta")}, new Ol() {
             @Override public int ol() { return Sozlamalar.balandlik(c); }
             @Override public void qoy(int i) { Sozlamalar.i(c, Sozlamalar.BALANDLIK, i); }
         }));
-        l.addView(tanlov("Tebraniş", new String[]{"Yöq", "Yengil", "Kuçli"}, new Ol() {
+        l.addView(tanlov(Til.t("Tebraniş"), new String[]{Til.t("Yöq"), Til.t("Yengil"), Til.t("Kuçli")}, new Ol() {
             @Override public int ol() { return Sozlamalar.tebranish(c); }
             @Override public void qoy(int i) { Sozlamalar.i(c, Sozlamalar.TEBRANISH, i); }
         }));
-        l.addView(kalit("Tugma tovuşi", null, Sozlamalar.TOVUSH));
+        l.addView(kalit(Til.t("Tugma tovuşi"), null, Sozlamalar.TOVUSH));
         final Tovushlar namuna = new Tovushlar(this);
-        l.addView(tanlov("Tovuş turi", Tovushlar.KORINISH, new Ol() {
+        l.addView(tanlov(Til.t("Tovuş turi"), Til.t(Tovushlar.KORINISH), new Ol() {
             @Override public int ol() { return Tovushlar.indeks(Sozlamalar.tovushTuri(c)); }
             @Override public void qoy(int i) {
                 Sozlamalar.s(c, Sozlamalar.TOVUSH_TURI, Tovushlar.NOMLAR[i]);
                 namuna.namuna(Tovushlar.NOMLAR[i]);
             }
         }));
-        l.addView(kalit("Raqamlar qatori", "Harflar ustida 1…0 qatori", Sozlamalar.RAQAMLAR));
-        l.addView(kalit("Söz takliflari", "Yozayotganda tepada 3 ta söz", Sozlamalar.TAKLIFLAR));
-        l.addView(kalit("Avtomatik tuzatiş", "Böşliq bosilganda xatoni tuzatadi (⌫ — qaytariş)", Sozlamalar.AVTOTUZATISH));
-        l.addView(kalit("Gap boşida katta harf", null, Sozlamalar.AVTO_KATTA));
-        l.addView(kalit("Ikki marta böşliq — nuqta", null, Sozlamalar.IKKI_BOSHLIQ));
-        l.addView(kalit("English klaviatura", "🌐 bilan ötiş", Sozlamalar.INGLIZCHA));
-        l.addView(kalit("Русская клавиатура", "🌐 bilan ötiş", Sozlamalar.RUSCHA));
-        l.addView(kalit("Luğatni boyitişga yordam",
-                "Luğatda yöq, siz köp yozgan alohida sözlar anonim yuboriladi. Gap, parol va "
-                        + "şaxsiy matn hech qaçon yuborilmaydi. Kamida 3 kişi yozgan söz hammaning luğatiga qöşiladi.",
+        l.addView(kalit(Til.t("Raqamlar qatori"), Til.t("Harflar ustida 1…0 qatori"), Sozlamalar.RAQAMLAR));
+        l.addView(kalit(Til.t("Söz takliflari"), Til.t("Yozayotganda tepada 3 ta söz"), Sozlamalar.TAKLIFLAR));
+        l.addView(kalit(Til.t("Avtomatik tuzatiş"), Til.t("Böşliq bosilganda xatoni tuzatadi (⌫ — qaytariş)"), Sozlamalar.AVTOTUZATISH));
+        l.addView(kalit(Til.t("Gap boşida katta harf"), null, Sozlamalar.AVTO_KATTA));
+        l.addView(kalit(Til.t("Ikki marta böşliq — nuqta"), null, Sozlamalar.IKKI_BOSHLIQ));
+        l.addView(kalit("English klaviatura", Til.t("🌐 bilan ötiş"), Sozlamalar.INGLIZCHA));
+        l.addView(kalit("Русская клавиатура", Til.t("🌐 bilan ötiş"), Sozlamalar.RUSCHA));
+        l.addView(kalit(Til.t("Luğatni boyitişga yordam"),
+                Til.t("Luğatda yöq, siz köp yozgan alohida sözlar anonim yuboriladi. Gap, parol va "
+                        + "şaxsiy matn hech qaçon yuborilmaydi. Kamida 3 kişi yozgan söz hammaning luğatiga qöşiladi."),
                 Sozlamalar.HISSA));
-        TextView unut = matn("Örganilgan sözlarni öçiriş", 15, 0xFFEF5350, false);
+        TextView unut = matn(Til.t("Örganilgan sözlarni öçiriş"), 15, 0xFFEF5350, false);
         unut.setPadding(dp(4), dp(16), dp(4), dp(8));
         unut.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 new android.app.AlertDialog.Builder(Sozlash.this)
-                        .setMessage("Klaviatura siz yozganlardan örgangan sözlar öçirilsinmi?")
-                        .setPositiveButton("Öçiriş", new android.content.DialogInterface.OnClickListener() {
+                        .setMessage(Til.t("Klaviatura siz yozganlardan örgangan sözlar öçirilsinmi?"))
+                        .setPositiveButton(Til.t("Öçiriş"), new android.content.DialogInterface.OnClickListener() {
                             @Override public void onClick(android.content.DialogInterface d, int w) {
                                 Lugat.ol(Sozlash.this).hammasiniUnut();
-                                android.widget.Toast.makeText(Sozlash.this, "Öçirildi", android.widget.Toast.LENGTH_SHORT).show();
+                                android.widget.Toast.makeText(Sozlash.this, Til.t("Öçirildi"), android.widget.Toast.LENGTH_SHORT).show();
                             }
                         })
-                        .setNegativeButton("Yöq", null)
+                        .setNegativeButton(Til.t("Yöq"), null)
                         .show();
             }
         });
         l.addView(unut);
 
         TextView yordam = matn(
-                "Maslahatlar\n"
+                Til.t("Maslahatlar\n"
                         + "• Tepadagi satr: 📋 bufer, o→ö eski matnni yangi alifboga ögiriş, "
                         + "🎨 mavzu, ⚙ sozlamalar, 🎤 ovozli yoziş (bosib turing — tarjima tili: UZ⇄RU, →RU, →EN, →UZ)\n"
                         + "• Avtomatik tuzatişdan keyin ⌫ bossangiz — yozganingiz qaytadi\n"
@@ -234,7 +248,7 @@ public class Sozlash extends Activity {
                         + "• Böşliqni bosib tursangiz — boşqa klaviaturani tanlaş\n"
                         + "• Ikki marta böşliq — nuqta\n"
                         + "• ⇧ ni ikki marta tez bossangiz — doimiy katta harf\n"
-                        + "• Telefon yoruğ yoki qoronği mavzusiga moslaşadi",
+                        + "• Telefon yoruğ yoki qoronği mavzusiga moslaşadi"),
                 14, KULRANG, false);
         yordam.setPadding(0, dp(22), 0, 0);
         yordam.setLineSpacing(dp(3), 1f);
@@ -284,7 +298,7 @@ public class Sozlash extends Activity {
         nom.setGravity(Gravity.CENTER);
         nom.setPadding(0, dp(18), 0, 0);
         parda.addView(nom);
-        final TextView shior = matn("Ö  Ş  Ç  Ğ  —  yangi alifboda yozing", 16, 0xFF8AB4F8, false);
+        final TextView shior = matn(Til.t("Ö  Ş  Ç  Ğ  —  yangi alifboda yozing"), 16, 0xFF8AB4F8, false);
         shior.setGravity(Gravity.CENTER);
         shior.setPadding(0, dp(8), 0, 0);
         parda.addView(shior);
@@ -370,7 +384,7 @@ public class Sozlash extends Activity {
         Harakat.boshla(500, 1100, null, new Harakat.Qadam() {
             @Override public void qadam(float x) { t.setAlpha(1 - x); t.setScaleX(1.5f + x); t.setScaleY(1.5f + x); }
         }, new Runnable() { @Override public void run() { yuza.removeView(t); } });
-        android.widget.Toast.makeText(this, "Tayyor! Endi istalgan joyda yangi alifboda yozing 🎉",
+        android.widget.Toast.makeText(this, Til.t("Tayyor! Endi istalgan joyda yangi alifboda yozing 🎉"),
                 android.widget.Toast.LENGTH_LONG).show();
     }
 
@@ -412,11 +426,11 @@ public class Sozlash extends Activity {
                     Yangilash.ornat(Sozlash.this);
                 } else if (getIntent().getBooleanExtra("yangila", false)) {
                     getIntent().removeExtra("yangila");
-                    android.widget.Toast.makeText(Sozlash.this, "Sizda eng yangi versiya örnatilgan ✅", android.widget.Toast.LENGTH_LONG).show();
+                    android.widget.Toast.makeText(Sozlash.this, Til.t("Sizda eng yangi versiya örnatilgan ✅"), android.widget.Toast.LENGTH_LONG).show();
                 }
                 if (bor) {
                     Yangilash.oldindanYukla(Sozlash.this);
-                    yangiMatn.setText("🆕 Yangi versiya: " + Yangilash.yangiNom(Sozlash.this));
+                    yangiMatn.setText(Til.t("🆕 Yangi versiya: ") + Yangilash.yangiNom(Sozlash.this));
                     yangiKarta.setVisibility(View.VISIBLE);
                 } else {
                     yangiKarta.setVisibility(View.GONE);
@@ -445,9 +459,9 @@ public class Sozlash extends Activity {
 
     private void yangila() {
         boolean yoq = yoqilganmi(), tanl = tanlanganmi();
-        holat1.setText(yoq ? "✅ Yoqilgan" : "Bosing va ro'yxatda «Sof Özbek» ni yoqing");
+        holat1.setText(yoq ? Til.t("✅ Yoqilgan") : Til.t("Bosing va ro'yxatda «Sof Özbek» ni yoqing"));
         holat1.setTextColor(yoq ? YASHIL : KULRANG);
-        holat2.setText(tanl ? "✅ Tanlangan — tayyor!" : "Bosing va «Sof Özbek» ni tanlang");
+        holat2.setText(tanl ? Til.t("✅ Tanlangan — tayyor!") : Til.t("Bosing va «Sof Özbek» ni tanlang"));
         holat2.setTextColor(tanl ? YASHIL : KULRANG);
         // navbatdagi qadamni ko'rsatib turamiz
         pulsla(!yoq ? k1 : !tanl ? k2 : null);
@@ -495,14 +509,14 @@ public class Sozlash extends Activity {
 
     /** «Adminga yozish»: adminning Telegram akkaunti (server aytadi) ochiladi. */
     private void admingaYoz() {
-        android.widget.Toast.makeText(this, "Telegram oçilmoqda...", android.widget.Toast.LENGTH_SHORT).show();
+        android.widget.Toast.makeText(this, Til.t("Telegram oçilmoqda..."), android.widget.Toast.LENGTH_SHORT).show();
         Sinxron.aloqa(this, new Sinxron.Matn() {
             @Override public void tayyor(String username) {
                 String u = username != null ? username : "claude_asadbek_bot";
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://t.me/" + u)));
                 } catch (Exception e) {
-                    android.widget.Toast.makeText(Sozlash.this, "Telegram topilmadi: @" + u, android.widget.Toast.LENGTH_LONG).show();
+                    android.widget.Toast.makeText(Sozlash.this, Til.t("Telegram topilmadi: @") + u, android.widget.Toast.LENGTH_LONG).show();
                 }
             }
         });
@@ -532,10 +546,10 @@ public class Sozlash extends Activity {
             java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
             bm.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, bos);
             fikrRasm = bos.toByteArray();
-            if (fikrRasmHolat != null) fikrRasmHolat.setText("✅ Skrinşot qöşildi (" + fikrRasm.length / 1024 + " KB)");
+            if (fikrRasmHolat != null) fikrRasmHolat.setText(Til.t("✅ Skrinşot qöşildi (") + fikrRasm.length / 1024 + " KB)");
         } catch (Exception e) {
             fikrRasm = null;
-            android.widget.Toast.makeText(this, "Rasmni oçib bölmadi", android.widget.Toast.LENGTH_SHORT).show();
+            android.widget.Toast.makeText(this, Til.t("Rasmni oçib bölmadi"), android.widget.Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -545,33 +559,33 @@ public class Sozlash extends Activity {
         u.setOrientation(LinearLayout.VERTICAL);
         u.setPadding(dp(20), dp(8), dp(20), 0);
         final EditText e = new EditText(this);
-        e.setHint("Fikringiz...");
+        e.setHint(Til.t("Fikringiz..."));
         e.setMinLines(3);
         e.setGravity(Gravity.TOP);
         u.addView(e);
-        TextView rasm = matn("📷 Skrinşot qöşiş", 16, 0xFF8AB4F8, true);
+        TextView rasm = matn(Til.t("📷 Skrinşot qöşiş"), 16, 0xFF8AB4F8, true);
         rasm.setPadding(0, dp(14), 0, dp(4));
         rasm.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT);
                 i.setType("image/*");
-                try { startActivityForResult(Intent.createChooser(i, "Skrinşotni tanlang"), RASM_TANLASH); }
+                try { startActivityForResult(Intent.createChooser(i, Til.t("Skrinşotni tanlang")), RASM_TANLASH); }
                 catch (Exception ignored) { }
             }
         });
         u.addView(rasm);
         fikrRasmHolat = matn("", 14, YASHIL, false);
         u.addView(fikrRasmHolat);
-        TextView tg = matn("✈️ Yoki adminga Telegramda yozing", 15, KULRANG, false);
+        TextView tg = matn(Til.t("✈️ Yoki adminga Telegramda yozing"), 15, KULRANG, false);
         tg.setPadding(0, dp(12), 0, dp(6));
         tg.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { admingaYoz(); }
         });
         u.addView(tg);
         new android.app.AlertDialog.Builder(this)
-                .setTitle("Fikr yoki taklif")
+                .setTitle(Til.t("Fikr yoki taklif"))
                 .setView(u)
-                .setPositiveButton("Yuboriş", new android.content.DialogInterface.OnClickListener() {
+                .setPositiveButton(Til.t("Yuboriş"), new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int w) {
                         String m = e.getText().toString().trim();
                         if (m.isEmpty() && fikrRasm == null) return;
@@ -579,14 +593,14 @@ public class Sozlash extends Activity {
                         Sinxron.fikrYubor(Sozlash.this, m, fikrRasm, new Sinxron.Javob() {
                             @Override public void tayyor(boolean ok) {
                                 android.widget.Toast.makeText(Sozlash.this, ok
-                                        ? "Rahmat! Fikringiz yuborildi 🙏"
-                                        : "Yuborib bölmadi. Internetni tekşirib qayta urinib köring.",
+                                        ? Til.t("Rahmat! Fikringiz yuborildi 🙏")
+                                        : Til.t("Yuborib bölmadi. Internetni tekşirib qayta urinib köring."),
                                         android.widget.Toast.LENGTH_LONG).show();
                             }
                         });
                     }
                 })
-                .setNegativeButton("Bekor", null)
+                .setNegativeButton(Til.t("Bekor"), null)
                 .show();
     }
 

@@ -175,7 +175,7 @@ final class Asboblar extends View {
                 tp.setColor(bosilgan == 97 || surish < -20 * d ? 0xFFFFFFFF : KlaviaturaView.MATN);
                 tp.setTextSize(13 * sp);
                 tp.setTypeface(Typeface.DEFAULT_BOLD);
-                c.drawText("✕ Bekor", r.centerX(), r.centerY() - (tp.descent() + tp.ascent()) / 2, tp);
+                c.drawText(Til.t("✕ Bekor"), r.centerX(), r.centerY() - (tp.descent() + tp.ascent()) / 2, tp);
                 float cx = w - mikEn() / 2, cy = h / 2;
                 p.setStyle(Paint.Style.FILL);
                 p.setColor(0xFFE53935);
@@ -197,7 +197,7 @@ final class Asboblar extends View {
             tp.setTypeface(Typeface.DEFAULT);
             tp.setTextSize(14 * sp);
             tp.setColor(sorov.isEmpty() ? KlaviaturaView.HINT : KlaviaturaView.MATN);
-            String s = TextUtils.ellipsize("🔍 " + (sorov.isEmpty() ? "nomini yozing" : sorov), tp, sw - 20 * d,
+            String s = TextUtils.ellipsize("🔍 " + (sorov.isEmpty() ? Til.t("nomini yozing") : sorov), tp, sw - 20 * d,
                     TextUtils.TruncateAt.START).toString();
             c.drawText(s, r.centerX(), r.centerY() - (tp.descent() + tp.ascent()) / 2, tp);
             float ish = w - sw - mikEn();
@@ -214,7 +214,7 @@ final class Asboblar extends View {
             if (n == 0 && !sorov.isEmpty()) {
                 tp.setTextSize(13 * sp);
                 tp.setColor(KlaviaturaView.HINT);
-                c.drawText("topilmadi", sw + ish / 2, h / 2 - (tp.descent() + tp.ascent()) / 2, tp);
+                c.drawText(Til.t("topilmadi"), sw + ish / 2, h / 2 - (tp.descent() + tp.ascent()) / 2, tp);
             }
             // ✕ - qidiruvdan chiqish (mikrofon o'rnida)
             float mx = w - mikEn() / 2;

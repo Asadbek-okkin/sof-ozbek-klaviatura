@@ -49,9 +49,9 @@ final class BuferPanel extends LinearLayout {
         tepa.setOrientation(HORIZONTAL);
         tepa.setGravity(Gravity.CENTER_VERTICAL);
         tepa.setPadding((int) (12 * d), 0, (int) (6 * d), 0);
-        TextView sarlavha = matn("Bufer — nusxalanganlar", 15, true);
+        TextView sarlavha = matn(Til.t("Bufer — nusxalanganlar"), 15, true);
         tepa.addView(sarlavha, new LayoutParams(0, (int) (40 * d), 1f));
-        TextView tozala = matn("Tozalaş", 14, false);
+        TextView tozala = matn(Til.t("Tozalaş"), 14, false);
         tozala.setTextColor(KlaviaturaView.AKSENT);
         tozala.setPadding((int) (10 * d), 0, (int) (10 * d), 0);
         tozala.setOnClickListener(new OnClickListener() {
@@ -110,7 +110,7 @@ final class BuferPanel extends LinearLayout {
     private void chiz() {
         ichki.removeAllViews();
         if (royxat.isEmpty()) {
-            TextView bosh = matn("Hali hech narsa nusxalanmagan.\nMatnni nusxalasangiz, shu yerda paydo böladi.", 14, false);
+            TextView bosh = matn(Til.t("Hali hech narsa nusxalanmagan.\nMatnni nusxalasangiz, shu yerda paydo böladi."), 14, false);
             bosh.setTextColor(KlaviaturaView.HINT);
             bosh.setGravity(Gravity.CENTER);
             bosh.setPadding(0, (int) (30 * d), 0, 0);
