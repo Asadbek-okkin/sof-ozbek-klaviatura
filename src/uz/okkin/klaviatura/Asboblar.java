@@ -398,7 +398,7 @@ final class Asboblar extends View {
 
     private int katak(float x) {
         float w = getWidth();
-        if (rejim == R_XABAR) return ovozXabar && x > w - mikEn() ? 98 : -1;
+        if (rejim == R_XABAR) return ovozXabar ? 98 : -1; // yozish paytida satrning istalgan joyini bosish - to'xtatadi
         if (rejim == R_TIL) return (int) Math.min(tillar.length - 1, x / (w / Math.max(1, tillar.length)));
         if (rejim == R_QIDIRUV) {
             if (x > w - mikEn()) return 99;

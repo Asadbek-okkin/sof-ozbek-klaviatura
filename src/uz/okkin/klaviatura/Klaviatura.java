@@ -209,6 +209,7 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
         if (kv != null) kv.faolTozala();
         if (ovoz != null && ovoz.ishlayaptimi()) ovoz.toxtat();
         if (yozuvchi != null) yozuvchi.bekor();
+        if (botYozuvchi != null) botYozuvchi.bekor(); // klaviatura yopilsa mikrofon ham o'chadi
     }
 
     @Override
@@ -902,6 +903,7 @@ public class Klaviatura extends InputMethodService implements KlaviaturaView.Tin
 
     @Override
     public void ovozToxtat() {
+        if (botYozuvchi != null && botYozuvchi.ishlayaptimi()) { botYozuvchi.toxtat(); return; } // 💬 yozilyapti
         if (yozuvchi.ishlayaptimi()) { yozuvchi.toxtat(); return; }
         ovoz.yetarli();
         h.postDelayed(new Runnable() {

@@ -31,6 +31,9 @@ final class OvozYozuvchi {
     private MediaRecorder mr;
     private File fayl;
     private boolean ishlayapti, gapirdi;
+    private float shovqin = -1, eng = 0;          // atrof shovqini va gapning eng baland darajasi
+    private final int[] oyna = new int[12];         // oxirgi 12 o'lchov (~1.5 s)
+    private int oynaI = 0;
     private long boshlandi, oxirgiOvoz;
     private String til = "uz";
     private String tarjima; // null - oddiy yozish; avto/uz/ru/en - serverda tarjima
@@ -69,6 +72,10 @@ final class OvozYozuvchi {
         }
         ishlayapti = true;
         gapirdi = false;
+        shovqin = -1;
+        eng = 0;
+        oynaI = 0;
+        java.util.Arrays.fill(oyna, 0);
         boshlandi = oxirgiOvoz = System.currentTimeMillis();
         h.post(kuzat);
         return true;
@@ -80,9 +87,24 @@ final class OvozYozuvchi {
             long hozir = System.currentTimeMillis();
             int amp = 0;
             try { amp = mr.getMaxAmplitude(); } catch (Exception ignored) { }
-            if (amp > OVOZ_CHEGARA) { gapirdi = true; oxirgiOvoz = hozir; }
-            long s = (hozir - boshlandi) / 1000;
-            t.ovozHolat((tarjima != null ? "🌐 " : "🎤 ") + (gapirdi ? "Eşitilmoqda" : "Gapiring") + "...  " + s / 60 + ":" + (s % 60 < 10 ? "0" : "") + s % 60);
+            // moslashuvchan chegara: atrofdagi shovqin darajasini o'lchab, gapni shundan baland ovoz deb bilamiz
+            // (shovqinli joyda ham jim turganda yozish o'zi to'xtaydi, past ovozli mikrofonda ham eshitiladi)
+            long otdi = hozir - boshlandi;
+            // shovqin - oxirgi ~1.5 soniyadagi eng past daraja (gap orasidagi tinish paytlari); eng - gapning eng baland joyi
+            if (otdi > 150 && amp > 0) {
+                oyna[oynaI++ % oyna.length] = amp;
+                int mn = Integer.MAX_VALUE;
+                for (int v : oyna) if (v > 0 && v < mn) mn = v;
+                shovqin = mn == Integer.MAX_VALUE ? amp : mn;
+                eng = Math.max(eng * 0.995f, amp);
+            }
+            // gap: shovqindan sezilarli baland va eng baland gapning 40% idan yuqori
+            float chegara = Math.max(900f, Math.max(shovqin * 1.7f, eng * 0.4f));
+            if (amp > chegara) { gapirdi = true; oxirgiOvoz = hozir; }
+            if (otdi % 1000 < 130) android.util.Log.i("SofOzbek", "ovoz amp=" + amp + " shovqin=" + (int) shovqin + " chegara=" + (int) chegara + " gapirdi=" + gapirdi);
+            long s = otdi / 1000;
+            t.ovozHolat((tarjima != null ? "🌐 " : "🎤 ") + (gapirdi ? "Eşitilmoqda" : "Gapiring") + "...  " + s / 60 + ":" + (s % 60 < 10 ? "0" : "") + s % 60
+                    + "  · töxtatiş — bosing");
             if ((gapirdi && hozir - oxirgiOvoz > JIMLIK_MS) || hozir - boshlandi > MAKS_MS) { toxtat(); return; }
             if (!gapirdi && hozir - boshlandi > BOSHLASH_KUT_MS) { bekor(); t.ovozXato("Hech narsa eşitilmadi"); return; }
             h.postDelayed(this, 120);
@@ -110,6 +132,7 @@ final class OvozYozuvchi {
                     xato = e.getMessage();
                 }
                 try { f.delete(); } catch (Exception ignored) { }
+                android.util.Log.i("SofOzbek", "ovoz natija yol=" + yol + " matn=" + (matn == null ? "null" : matn.length() + " belgi: " + matn.substring(0, Math.min(200, matn.length()))) + " xato=" + xato);
                 final String m = matn, x = xato;
                 h.post(new Runnable() {
                     @Override public void run() {
