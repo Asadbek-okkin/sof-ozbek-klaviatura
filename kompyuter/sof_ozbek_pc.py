@@ -12,8 +12,10 @@ Server: https://inok.uz/claude-pc/klaviatura/ai  (hozircha faqat admin Telegram'
 Yangilanish: GitHub relizidagi "pc" tegi (SofOzbekPC.exe) - özi tekşiradi va yangilaydi.
 """
 import ctypes
+import ctypes.wintypes
 import json
 import os
+import queue
 import subprocess
 import sys
 import threading
@@ -30,7 +32,7 @@ import win32clipboard
 import win32con
 from PIL import Image, ImageDraw, ImageFont
 
-VERSIYA = "1.2.1"
+VERSIYA = "1.2.2"
 ILOVA = "Sof Özbek PC"
 SERVER = "https://inok.uz/claude-pc/klaviatura"
 RELIZ = "https://api.github.com/repos/Asadbek-okkin/sof-ozbek-klaviatura/releases/tags/pc"
@@ -173,12 +175,23 @@ def ctrl_bos(harf):
     u.keybd_event(0x11, 0, 2, 0)
 
 
-def tugmalarni_qoyib_yubor():
-    for t in ("ctrl", "shift", "alt", "windows"):
-        try:
-            keyboard.release(t)
-        except Exception:
-            pass
+# (virtual kod, skan-kod, extended) - chap va o'ng alohida: "shift" deb qo'yib yuborilsa o'ngi bosilgancha qolardi
+_MOD_TUGMALAR = ((0xA2, 0x1D, 0), (0xA3, 0x1D, 1), (0xA0, 0x2A, 0), (0xA1, 0x36, 1),
+                 (0xA4, 0x38, 0), (0xA5, 0x38, 1), (0x5B, 0x5B, 1), (0x5C, 0x5C, 1))
+
+
+def _bosilganmi(vk):
+    return bool(ctypes.windll.user32.GetAsyncKeyState(vk) & 0x8000)
+
+
+def tugmalarni_qoyib_yubor(kut=1.5):
+    """Odam Ctrl/Alt/Shift ni o'zi qo'yib yuborishini kutadi; ulgurmasa - bosilib turganlarini qo'yib yuboradi."""
+    oxir = time.time() + kut
+    while time.time() < oxir and any(_bosilganmi(vk) for vk, _, _ in _MOD_TUGMALAR):
+        time.sleep(0.01)
+    for vk, sk, ext in _MOD_TUGMALAR:
+        if _bosilganmi(vk):
+            ctypes.windll.user32.keybd_event(vk, sk, 2 | ext, 0)
 
 
 def belgilangan_matn():
@@ -327,6 +340,7 @@ def bajar(amal):
 HARF = {"o": "ö", "g": "ğ", "s": "ş", "c": "ç", "O": "Ö", "G": "Ğ", "S": "Ş", "C": "Ç"}
 oxirgi_harf = {"h": None, "t": 0.0}
 harf_ilgaklar = []
+harf_tugmalar = []
 
 
 def harflar_yoq(yoq):
@@ -336,11 +350,9 @@ def harflar_yoq(yoq):
         except Exception:
             pass
     harf_ilgaklar.clear()
-    for k in "ogsc":
-        try:
-            keyboard.remove_hotkey(("ctrl", "alt", _SKAN[k]))
-        except Exception:
-            pass
+    for h in harf_tugmalar:
+        TEZ.uz(h)
+    harf_tugmalar.clear()
     if not yoq:
         return
 
@@ -360,7 +372,10 @@ def harflar_yoq(yoq):
 
     harf_ilgaklar.append(keyboard.hook(bosildi))
     for k in "ogsc":
-        keyboard.add_hotkey(("ctrl", "alt", _SKAN[k]), lambda k=k: (tugmalarni_qoyib_yubor(), keyboard.write(HARF[k])), suppress=True)
+        try:
+            harf_tugmalar.append(TEZ.ula("ctrl+alt+" + k, lambda k=k: (tugmalarni_qoyib_yubor(), keyboard.write(HARF[k]))))
+        except (OSError, ValueError):
+            pass  # bu birikma boshqa dasturda band
 
 
 # ------------------------------------------------------------------ avtoishga tushish va yangilanish
@@ -468,41 +483,93 @@ def mod_nomi(e):
     return None
 
 
-def tugma_royxati(t):
-    """'ctrl+shift+f' -> ('ctrl','shift',33) (harflar skan-kod bilan, joriy tilga bog'liq emas)."""
-    r = []
+_QOSH_VK = {"page up": 0x21, "page down": 0x22, "end": 0x23, "home": 0x24, "left": 0x25, "up": 0x26, "right": 0x27,
+            "down": 0x28, "insert": 0x2D, "delete": 0x2E}
+_MOD_BIT = {"alt": 1, "ctrl": 2, "shift": 4, "windows": 8}
+
+
+def tugma_kodi(t):
+    """'ctrl+alt+f' -> (modifikator bitlari, virtual kod)."""
+    bit, vk = 0, 0
     for x in t.split("+"):
-        if x in MODLAR:
-            r.append(x)
+        if x in _MOD_BIT:
+            bit |= _MOD_BIT[x]
+        elif x in _QOSH_VK:
+            vk = _QOSH_VK[x]
         elif x in _SKAN:
-            r.append(_SKAN[x])
-        elif x.isascii() and x:
-            r.append(x)
-        else:
-            raise ValueError("lotin bo'lmagan tugma: " + x)
-    return tuple(r)
+            vk = ctypes.windll.user32.MapVirtualKeyW(_SKAN[x], 1)
+    if not vk or not bit:
+        raise ValueError("notöğri tugma: " + t)
+    return bit, vk
+
+
+class TezTugmalar:
+    """Tez tugmalar Windows'ning RegisterHotKey'i bilan.
+
+    1.2.1 gacha keyboard.add_hotkey(suppress=True) edi: u har Shift/Ctrl bosişni uşlab turib qayta "bosardi",
+    kompyuter sekinlaşganda Shift bosilgan holatda qotib qolardi. RegisterHotKey tugmalarni umuman uşlamaydi.
+    """
+
+    def __init__(self):
+        self.amal, self.ish, self.raqam = {}, queue.Queue(), 0
+        self.tayyor = threading.Event()
+        threading.Thread(target=self._tsikl, daemon=True).start()
+        self.tayyor.wait(5)
+
+    def _tsikl(self):
+        u, m = ctypes.windll.user32, ctypes.wintypes.MSG()
+        self.oqim = ctypes.windll.kernel32.GetCurrentThreadId()
+        u.PeekMessageW(ctypes.byref(m), None, 0, 0, 0)  # xabarlar navbatini yaratadi
+        self.tayyor.set()
+        while u.GetMessageW(ctypes.byref(m), None, 0, 0) > 0:
+            if m.message == 0x0312:  # WM_HOTKEY
+                fn = self.amal.get(m.wParam)
+                if fn:
+                    threading.Thread(target=fn, daemon=True).start()
+            while not self.ish.empty():
+                self.ish.get()()
+
+    def _bajar(self, fn):
+        # RegisterHotKey xabarlarni qaysi oqim ulagan bo'lsa o'shanga yuboradi - shuning uchun hammasi bitta oqimda
+        natija, tugadi = [], threading.Event()
+        self.ish.put(lambda: (natija.append(fn()), tugadi.set()))
+        ctypes.windll.user32.PostThreadMessageW(self.oqim, 0x8000, 0, 0)
+        return natija[0] if tugadi.wait(5) else False
+
+    def ula(self, t, fn):
+        bit, vk = tugma_kodi(t)
+        self.raqam += 1
+        n = self.raqam
+        if not self._bajar(lambda: ctypes.windll.user32.RegisterHotKey(None, n, bit | 0x4000, vk)):
+            raise OSError(chiroyli(t) + " boşqa dasturda band")
+        self.amal[n] = fn
+        return n
+
+    def uz(self, n):
+        self.amal.pop(n, None)
+        self._bajar(lambda: ctypes.windll.user32.UnregisterHotKey(None, n))
+
+
+TEZ = TezTugmalar()
 
 
 def chiroyli(t):
     return "+".join(x.capitalize() if len(x) > 1 else x.upper() for x in t.split("+"))
 
 
-def tugmalarni_ulash():
+def tugmalarni_uzish():
     for h in ulangan_tugmalar:
-        try:
-            keyboard.remove_hotkey(h)
-        except Exception:
-            pass
+        TEZ.uz(h)
     ulangan_tugmalar.clear()
-    try:
-        ulangan_tugmalar.append(keyboard.add_hotkey(tugma_royxati(SOZ["tugma"]), menyu_korsat, suppress=True))
-        ulangan_tugmalar.append(keyboard.add_hotkey(
-            tugma_royxati(SOZ["tez"]), lambda: threading.Thread(target=bajar, args=("xatosiz",), daemon=True).start(), suppress=True))
-    except Exception as e:
-        xabar("⚠️ Tez tugmani ulab bölmadi: " + str(e)[:80] + " — boşlang'içiga qaytarildi", 4000, "#a50e0e")
-        SOZ["tugma"], SOZ["tez"] = "ctrl+shift+space", "ctrl+shift+f"
-        soz_yoz()
-        tugmalarni_ulash()
+
+
+def tugmalarni_ulash():
+    tugmalarni_uzish()
+    for k, fn in (("tugma", menyu_korsat), ("tez", lambda: bajar("xatosiz"))):
+        try:
+            ulangan_tugmalar.append(TEZ.ula(SOZ[k], fn))
+        except (OSError, ValueError) as e:
+            xabar(f"⚠️ {e}. «Öz» belgisi → «Tez tugmalarni özgartiriş» dan boşqasini tanlang", 6000, "#a50e0e")
 
 
 def tugma_yozib_ol():
@@ -550,12 +617,7 @@ def tugma_oynasi():
                 w.update()
 
                 def kut():
-                    for h in ulangan_tugmalar:  # yozib olish paytida eski tugmalar ishlamasin
-                        try:
-                            keyboard.remove_hotkey(h)
-                        except Exception:
-                            pass
-                    ulangan_tugmalar.clear()
+                    tugmalarni_uzish()  # yozib olish paytida eski tugmalar ishlamasin
                     yangi = tugma_yozib_ol()
                     boshqasi = SOZ["tez" if k == "tugma" else "tugma"]
                     if yangi is None:
